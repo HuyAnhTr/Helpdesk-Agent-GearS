@@ -36,7 +36,7 @@ Chuột, bàn phím cơ, tai nghe, tay cầm và micro được bảo hành 12 t
 
 ## 08 — Phí và thời gian giao hàng được tính thế nào?
 
-Phí tiêu chuẩn là 20.000đ cùng tỉnh/thành, 35.000đ khác tỉnh/thành và 50.000đ vùng xa/đảo. Thời gian dự kiến lần lượt là 1–2, 2–4 và 4–7 ngày làm việc. Điều kiện kiện hàng tiêu chuẩn và cách tính ngoại lệ xem [Chính sách vận chuyển](04_van_chuyen.md).
+Phí tiêu chuẩn là 20.000đ cùng tỉnh/thành, 35.000đ khác tỉnh/thành và 50.000đ vùng xa/đảo. Thời gian dự kiến lần lượt là 1–2, 2–4 và 4–7 ngày làm việc. Điều kiện áp dụng cho kiện hàng tiêu chuẩn và cách tính ngoại lệ xem [Chính sách vận chuyển](04_van_chuyen.md).
 
 ## 09 — Khi nào cần gửi thông tin để xuất hóa đơn?
 

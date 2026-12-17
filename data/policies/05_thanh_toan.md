@@ -18,7 +18,7 @@ GearS phát hành hóa đơn giả lập trong vòng 2 ngày làm việc sau khi
 
 Nếu tiền bị trừ nhưng chưa có xác nhận từ kênh GearS, khách chờ 30 phút rồi gửi phiếu hỗ trợ kèm mã tham chiếu, thời điểm và số tiền. Không thanh toán lần nữa trong thời gian chờ đối soát. GearS phản hồi kết quả kiểm tra trong 1 ngày làm việc sau khi nhận đủ thông tin.
 
-Nếu ngân hàng/cổng thanh toán xác nhận giao dịch thất bại, GearS không ghi nhận khoản thu và khách có thể thanh toán lại một lần. Nếu xác nhận đã thu trùng, nhân viên GearS duyệt yêu cầu đảo giao dịch trùng qua cùng phương thức thanh toán; mục tiêu tiền được trả lại là 3–7 ngày làm việc tùy đơn vị thanh toán. Đây là điều chỉnh thanh toán, không phải hoàn tiền do đổi trả; trợ lý không tự duyệt. Mọi yêu cầu hoàn tiền do đổi/trả vẫn phải tuân theo [Chính sách hoàn tiền](02_hoan_tien.md).
+Nếu ngân hàng/cổng thanh toán xác nhận giao dịch thất bại, GearS không ghi nhận khoản thu và khách có thể thanh toán lại một lần. Nếu xác nhận đã thu trùng, nhân viên GearS sẽ duyệt hoàn/đảo khoản thu trùng về đúng phương thức thanh toán ban đầu; thời gian hoàn trả dự kiến là 3-7 ngày làm việc tùy đơn vị thanh toán. Đây là điều chỉnh thanh toán, không phải hoàn tiền do đổi trả; trợ lý không tự duyệt. Mọi yêu cầu hoàn tiền do đổi/trả vẫn phải tuân theo [Chính sách hoàn tiền](02_hoan_tien.md).
 
 ## Bảo mật thông tin thanh toán
 
