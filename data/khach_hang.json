@@ -1,0 +1,12 @@
+[
+  {"customer_id": "KH01", "name": "Trần Minh An", "phone": "0900000001", "email": "kh01@example.com"},
+  {"customer_id": "KH02", "name": "Lê Thu Bình", "phone": "0900000002", "email": "kh02@example.com"},
+  {"customer_id": "KH03", "name": "Phạm Gia Cường", "phone": "0900000003", "email": "kh03@example.com"},
+  {"customer_id": "KH04", "name": "Võ Ngọc Diệp", "phone": "0900000004", "email": "kh04@example.com"},
+  {"customer_id": "KH05", "name": "Đỗ Hải Đăng", "phone": "0900000005", "email": "kh05@example.com"},
+  {"customer_id": "KH06", "name": "Huỳnh Bảo Giang", "phone": "0900000006", "email": "kh06@example.com"},
+  {"customer_id": "KH07", "name": "Ngô Thanh Hà", "phone": "0900000007", "email": "kh07@example.com"},
+  {"customer_id": "KH08", "name": "Bùi Quốc Khánh", "phone": "0900000008", "email": "kh08@example.com"},
+  {"customer_id": "KH09", "name": "Đặng Mai Linh", "phone": "0900000009", "email": "kh09@example.com"},
+  {"customer_id": "KH10", "name": "Phan Tuấn Nam", "phone": "0900000010", "email": "kh10@example.com"}
+]
