@@ -1,0 +1,14 @@
+[
+  {"product_id": "SP01", "name": "Chuột không dây GearS Swift Pro", "category": "chuot", "price_vnd": 890000, "stock": 15},
+  {"product_id": "SP02", "name": "Chuột có dây GearS Viper Lite", "category": "chuot", "price_vnd": 390000, "stock": 0},
+  {"product_id": "SP03", "name": "Bàn phím cơ GearS K87 Red Switch", "category": "ban_phim", "price_vnd": 1490000, "stock": 8},
+  {"product_id": "SP04", "name": "Bàn phím cơ không dây GearS K75 Wireless", "category": "ban_phim", "price_vnd": 2290000, "stock": 0},
+  {"product_id": "SP05", "name": "Tai nghe gaming GearS Echo 7.1", "category": "tai_nghe", "price_vnd": 1190000, "stock": 12},
+  {"product_id": "SP06", "name": "Tai nghe không dây GearS Echo Air", "category": "tai_nghe", "price_vnd": 2490000, "stock": 4},
+  {"product_id": "SP07", "name": "Lót chuột GearS Glide XL", "category": "lot_chuot", "price_vnd": 290000, "stock": 30},
+  {"product_id": "SP08", "name": "Tay cầm không dây GearS Pad X", "category": "tay_cam", "price_vnd": 990000, "stock": 6},
+  {"product_id": "SP09", "name": "Micro thu âm GearS Voice USB", "category": "micro", "price_vnd": 1290000, "stock": 3},
+  {"product_id": "SP10", "name": "Thẻ nạp game GearS 500.000đ", "category": "the_cao", "price_vnd": 500000, "stock": 50},
+  {"product_id": "SP11", "name": "Phần mềm macro GearS Studio bản quyền 1 năm", "category": "phan_mem", "price_vnd": 350000, "stock": 99},
+  {"product_id": "SP12", "name": "Miếng dán màn hình laptop GearS Shield 15,6 inch", "category": "dan_man_hinh", "price_vnd": 190000, "stock": 20}
+]
