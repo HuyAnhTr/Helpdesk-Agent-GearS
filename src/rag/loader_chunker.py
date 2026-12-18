@@ -133,7 +133,7 @@ def load_policy_chunks(data_dir: Path | None = None) -> list[PolicyChunk]:
     policy_files = sorted(policies_dir.glob("*.md"), key=lambda path: path.name)
     for path in policy_files:
         _assert_policy_path(path, root, policies_dir)
-        markdown = path.read_text(encoding="utf-8")
+        markdown = path.read_text(encoding="utf-8-sig")
         for title, content in _split_sections(markdown, path.stem):
             chunks.append(
                 {
