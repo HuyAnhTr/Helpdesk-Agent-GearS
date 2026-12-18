@@ -48,7 +48,7 @@
   {
     "_comment": "Câu ghép điều khoản đổi trả và bảo hành về lỗi sản phẩm sau 15 ngày.",
     "question": "Sau hơn 15 ngày, sản phẩm bị lỗi nhà sản xuất thì phải xử lý theo bảo hành hay đổi trả và tôi có được hoàn tiền tự động không?",
-    "relevant_doc_ids": ["doc#2", "doc#18", "doc#19"],
+    "relevant_doc_ids": ["doc#2", "doc#16", "doc#18"],
     "relevant_sources": [
       "data/policies/01_doi_tra.md",
       "data/policies/03_bao_hanh.md"
