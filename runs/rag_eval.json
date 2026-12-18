@@ -1,0 +1,228 @@
+{
+  "k": 3,
+  "case_count": 8,
+  "hit_count": 7,
+  "full_hit_rate": 0.875,
+  "recall_at_k": 0.9375,
+  "recall_at_3": 0.9375,
+  "cases": [
+    {
+      "question": "Sản phẩm vẫn còn nguyên seal và tôi muốn đổi ý trong bao lâu thì được trả hàng?",
+      "relevant_doc_ids": [
+        "doc#3"
+      ],
+      "relevant_sources": [
+        "data/policies/01_doi_tra.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#3",
+        "doc#10",
+        "doc#4"
+      ],
+      "retrieved_sources": [
+        "data/policies/01_doi_tra.md",
+        "data/policies/02_hoan_tien.md",
+        "data/policies/01_doi_tra.md"
+      ],
+      "relevant_retrieved": [
+        "doc#3"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    },
+    {
+      "question": "GearS hoàn tiền cho đơn COD như thế nào và ai phải duyệt trước khi ghi nhận?",
+      "relevant_doc_ids": [
+        "doc#9",
+        "doc#11"
+      ],
+      "relevant_sources": [
+        "data/policies/02_hoan_tien.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#9",
+        "doc#25",
+        "doc#27"
+      ],
+      "retrieved_sources": [
+        "data/policies/02_hoan_tien.md",
+        "data/policies/05_thanh_toan.md",
+        "data/policies/05_thanh_toan.md"
+      ],
+      "relevant_retrieved": [
+        "doc#9"
+      ],
+      "missing_doc_ids": [
+        "doc#11"
+      ],
+      "recall": 0.5,
+      "source_hit": true,
+      "full_hit": false
+    },
+    {
+      "question": "Tai nghe bị lỗi loa do nhà sản xuất thì được bảo hành trong thời gian bao lâu?",
+      "relevant_doc_ids": [
+        "doc#16"
+      ],
+      "relevant_sources": [
+        "data/policies/03_bao_hanh.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#16",
+        "doc#2",
+        "doc#36"
+      ],
+      "retrieved_sources": [
+        "data/policies/03_bao_hanh.md",
+        "data/policies/01_doi_tra.md",
+        "data/policies/06_faq_quy_dinh.md"
+      ],
+      "relevant_retrieved": [
+        "doc#16"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    },
+    {
+      "question": "Gửi hàng sang tỉnh khác nhưng không thuộc vùng xa thì dự kiến mất mấy ngày và phí bao nhiêu?",
+      "relevant_doc_ids": [
+        "doc#20",
+        "doc#21"
+      ],
+      "relevant_sources": [
+        "data/policies/04_van_chuyen.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#21",
+        "doc#20",
+        "doc#37"
+      ],
+      "retrieved_sources": [
+        "data/policies/04_van_chuyen.md",
+        "data/policies/04_van_chuyen.md",
+        "data/policies/06_faq_quy_dinh.md"
+      ],
+      "relevant_retrieved": [
+        "doc#20",
+        "doc#21"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    },
+    {
+      "question": "Tiền bị trừ hai lần thì tôi nên làm gì và khoản trừ trùng được xử lý ra sao?",
+      "relevant_doc_ids": [
+        "doc#27"
+      ],
+      "relevant_sources": [
+        "data/policies/05_thanh_toan.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#27",
+        "doc#12",
+        "doc#14"
+      ],
+      "retrieved_sources": [
+        "data/policies/05_thanh_toan.md",
+        "data/policies/02_hoan_tien.md",
+        "data/policies/02_hoan_tien.md"
+      ],
+      "relevant_retrieved": [
+        "doc#27"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    },
+    {
+      "question": "Trợ lý có thể xem số lượng tồn kho hoặc trạng thái đơn hàng cụ thể trong kho chính sách không?",
+      "relevant_doc_ids": [
+        "doc#29"
+      ],
+      "relevant_sources": [
+        "data/policies/06_faq_quy_dinh.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#29",
+        "doc#13",
+        "doc#15"
+      ],
+      "retrieved_sources": [
+        "data/policies/06_faq_quy_dinh.md",
+        "data/policies/02_hoan_tien.md",
+        "data/policies/02_hoan_tien.md"
+      ],
+      "relevant_retrieved": [
+        "doc#29"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    },
+    {
+      "question": "Khách mua hàng với tư cách thành viên được trừ bao nhiêu phần trăm giá và mức giảm tối đa là bao nhiêu?",
+      "relevant_doc_ids": [
+        "doc#31"
+      ],
+      "relevant_sources": [
+        "data/policies/06_faq_quy_dinh.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#31",
+        "doc#32",
+        "doc#6"
+      ],
+      "retrieved_sources": [
+        "data/policies/06_faq_quy_dinh.md",
+        "data/policies/06_faq_quy_dinh.md",
+        "data/policies/01_doi_tra.md"
+      ],
+      "relevant_retrieved": [
+        "doc#31"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    },
+    {
+      "question": "Sau hơn 15 ngày, sản phẩm bị lỗi nhà sản xuất thì phải xử lý theo bảo hành hay đổi trả và tôi có được hoàn tiền tự động không?",
+      "relevant_doc_ids": [
+        "doc#2",
+        "doc#16",
+        "doc#18"
+      ],
+      "relevant_sources": [
+        "data/policies/01_doi_tra.md",
+        "data/policies/03_bao_hanh.md"
+      ],
+      "retrieved_doc_ids": [
+        "doc#2",
+        "doc#16",
+        "doc#18"
+      ],
+      "retrieved_sources": [
+        "data/policies/01_doi_tra.md",
+        "data/policies/03_bao_hanh.md",
+        "data/policies/03_bao_hanh.md"
+      ],
+      "relevant_retrieved": [
+        "doc#2",
+        "doc#16",
+        "doc#18"
+      ],
+      "missing_doc_ids": [],
+      "recall": 1.0,
+      "source_hit": true,
+      "full_hit": true
+    }
+  ]
+}
