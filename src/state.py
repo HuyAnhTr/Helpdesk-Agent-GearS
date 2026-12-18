@@ -10,7 +10,7 @@ from src.rag.retriever import RetrievedChunk
 
 FallbackReason = Literal[
     "blocked", "out_of_scope", "schema_error", "step_budget", "tool_loop",
-    "service_error", "tool_denied", "staff_review",
+    "service_error", "tool_denied", "staff_review", "policy_review",
 ]
 
 

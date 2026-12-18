@@ -27,6 +27,10 @@ _RESPONSES: dict[FallbackReason, str] = {
         "Bạn cần tra đơn, kiểm tra tồn kho, hỏi chính sách, đổi trả, hoàn tiền hay mở phiếu hỗ trợ?"
     ),
     "staff_review": HANDOFF,
+    "policy_review": (
+        f"{SHOP_NAME} chưa xác minh được câu trả lời với tài liệu chính sách. "
+        "Bạn có thể yêu cầu mở phiếu kèm câu hỏi để nhân viên kiểm tra."
+    ),
     **{code: f"{description} {_OFFER}" for code, description in _TOOL_STOPS.items()},
 }
 BUDGET_EXHAUSTED = _RESPONSES["step_budget"]

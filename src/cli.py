@@ -52,8 +52,8 @@ def _append_trace(session_id: str, trace: dict | None) -> None:
         print("Không ghi được nhật ký phiên. Nhật ký riêng của lượt vẫn được giữ.", file=sys.stderr)
 
 
-def run_session(customer_id: str | None, staff_id: str) -> int:
-    graph = build_graph()
+def run_session(customer_id: str | None, staff_id: str, *, enable_reviewer: bool = False) -> int:
+    graph = build_graph(enable_reviewer=enable_reviewer)
     session_id = uuid4().hex
     config = {"configurable": {"thread_id": session_id}}
     print(f"{SHOP_NAME} · Phiên {session_id} · {customer_id or 'Khách ẩn danh'}")
@@ -88,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--customer-id", type=str.upper, help="Mã khách giả lập, ví dụ KH04. Mặc định ẩn danh.")
     parser.add_argument("--staff-id", type=str.upper, default="NV01", help="Mã nhân viên giả lập, mặc định NV01.")
+    parser.add_argument("--reviewer", action="store_true", help="Kiểm nội dung câu trả lời chính sách trước khi gửi.")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"NV[0-9]{1,62}", args.staff_id):
         parser.error("Mã nhân viên giả lập cần có dạng NV01.")
@@ -98,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("Không đọc được danh bạ khách hàng giả lập.")
         if not any(row["customer_id"] == args.customer_id for row in customers):
             parser.error("Không tìm thấy mã khách trong danh bạ giả lập.")
-    return run_session(args.customer_id, args.staff_id)
+    return run_session(args.customer_id, args.staff_id, enable_reviewer=args.reviewer)
 
 
 if __name__ == "__main__":

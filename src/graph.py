@@ -89,12 +89,17 @@ def after_approval(state: HelpdeskState) -> Literal["refund_execute", "audit_log
     return "refund_execute" if state.get("approved") is True else "audit_log"
 
 
-def build_graph():
+def after_reviewer(state: HelpdeskState) -> Literal["audit_log", "save_memory"]:
+    return "audit_log" if state.get("needs_handoff") else "save_memory"
+
+
+def build_graph(*, enable_reviewer: bool = False):
     """Tái sử dụng graph và thread_id giữa các lượt cùng phiên.
 
     Truyền user_text mới mỗi lượt, customer_id=None cho khách ẩn danh.
     Guard chạy tự động. Caller có thể chặn thêm một lượt bằng blocked=True.
     Đổi thread_id khi mở phiên mới. session_id mặc định lấy từ thread_id.
+    Bật enable_reviewer để đối chiếu nội dung sau bước kiểm trích dẫn (NC #10).
     Lấy run_id từ kết quả. audit_trace là dòng đã lưu trong runs/trace_<run_id>.jsonl,
     hoặc None khi đang chờ duyệt hay khi không ghi được tệp.
     """
@@ -121,7 +126,14 @@ def build_graph():
     graph.add_conditional_edges("tool_agent", after_agent)
     graph.add_conditional_edges("run_tools", after_tools)
     graph.add_conditional_edges("rag_policy", after_policy)
-    graph.add_edge("verify_citations", "save_memory")
+    if enable_reviewer:
+        from src.nodes.reviewer import reviewer
+
+        graph.add_node("reviewer", reviewer)
+        graph.add_edge("verify_citations", "reviewer")
+        graph.add_conditional_edges("reviewer", after_reviewer)
+    else:
+        graph.add_edge("verify_citations", "save_memory")
     graph.add_conditional_edges("refund_lookup", after_lookup)
     graph.add_conditional_edges("refund_prepare", after_prepare)
     graph.add_conditional_edges("refund_approval", after_approval)
@@ -132,6 +144,6 @@ def build_graph():
     return graph.compile(checkpointer=InMemorySaver())
 
 
-def draw_mermaid() -> str:
+def draw_mermaid(*, enable_reviewer: bool = False) -> str:
     """Sinh mã Mermaid từ graph thực tế cho README, không gọi LLM."""
-    return build_graph().get_graph().draw_mermaid()
+    return build_graph(enable_reviewer=enable_reviewer).get_graph().draw_mermaid()
