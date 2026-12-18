@@ -1,4 +1,4 @@
-"""Ghép phân loại, nhánh chính sách và bộ nhớ khách hàng."""
+"""Ghép phân loại, điều phối tool, chính sách và bộ nhớ khách hàng."""
 
 from typing import Literal
 
@@ -7,16 +7,19 @@ from langgraph.graph import END, START, StateGraph
 
 from src.nodes.classify import classify_intent
 from src.nodes.rag_policy import answer_policy
+from src.nodes.tool_agent import tool_agent
 from src.nodes.turn_memory import begin_turn, save_memory
 from src.nodes.verify_citations import verify_citations
 from src.state import HelpdeskState, TurnInput
 
 
-def after_classify(state: HelpdeskState) -> Literal["rag_policy", "save_memory", "__end__"]:
+def after_classify(state: HelpdeskState) -> Literal["rag_policy", "tool_agent", "save_memory", "__end__"]:
     if state["schema_error"]:
         return END
     if state["intent"] == "hoi_chinh_sach":
         return "rag_policy"
+    if state["intent"] in {"tra_don", "kiem_ton", "tao_ticket"}:
+        return "tool_agent"
     return "save_memory"
 
 
@@ -30,6 +33,7 @@ def build_graph():
     graph = StateGraph(HelpdeskState, input_schema=TurnInput)
     graph.add_node("begin_turn", begin_turn)
     graph.add_node("classify", classify_intent)
+    graph.add_node("tool_agent", tool_agent)
     graph.add_node("rag_policy", answer_policy)
     graph.add_node("verify_citations", verify_citations)
     graph.add_node("save_memory", save_memory)
@@ -41,6 +45,7 @@ def build_graph():
         {True: END, False: "classify"},
     )
     graph.add_conditional_edges("classify", after_classify)
+    graph.add_edge("tool_agent", "save_memory")
     graph.add_edge("rag_policy", "verify_citations")
     graph.add_edge("verify_citations", "save_memory")
     graph.add_edge("save_memory", END)

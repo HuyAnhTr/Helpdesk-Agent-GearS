@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI, OpenAIError
-from openai.types.chat import ChatCompletionMessageParam
+from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageParam
 from openai.types.chat.completion_create_params import ResponseFormat
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
@@ -96,6 +96,45 @@ def _safe_api_error(error: OpenAIError) -> LLMError:
     return LLMError("SDK không xử lý được yêu cầu hoặc phản hồi LLM.")
 
 
+def _request(
+    client: OpenAI,
+    model: str,
+    messages: list[ChatCompletionMessageParam],
+    **options,
+) -> ChatCompletionMessage:
+    try:
+        response = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            **options,
+        )
+    except OpenAIError as error:
+        safe_error = _safe_api_error(error)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        safe_error = LLMError("Không đọc được phản hồi LLM. Kiểm tra endpoint Chat Completions.")
+    else:
+        choices = getattr(response, "choices", None)
+        if not isinstance(choices, list) or not choices:
+            raise LLMError("LLM không trả lựa chọn nào.")
+
+        choice = choices[0]
+        if "tools" in options and getattr(choice, "finish_reason", None) in ("length", "content_filter"):
+            raise LLMError("LLM trả phản hồi chưa hoàn chỉnh.")
+        message = getattr(choice, "message", None)
+        if message is None:
+            raise LLMError("LLM không trả tin nhắn.")
+        return message
+
+    raise safe_error
+
+
+def _text(message: ChatCompletionMessage) -> str:
+    content = getattr(message, "content", None)
+    if not isinstance(content, str) or not content.strip():
+        raise LLMError("LLM không trả nội dung văn bản.")
+    return content
+
+
 def chat(
     messages: list[ChatCompletionMessageParam],
     *,
@@ -123,27 +162,41 @@ def chat(
             if mode == "json_object":
                 response_format = {"type": "json_object"}
 
-    try:
-        response = client.chat.completions.create(
-            model=model,
-            messages=messages,
-            **({"response_format": response_format} if response_format is not None else {}),
-        )
-    except OpenAIError as error:
-        safe_error = _safe_api_error(error)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        safe_error = LLMError("Không đọc được phản hồi LLM. Kiểm tra endpoint Chat Completions.")
-    else:
-        choices = getattr(response, "choices", None)
-        if not isinstance(choices, list) or not choices:
-            raise LLMError("LLM không trả lựa chọn nào.")
+    options = {"response_format": response_format} if response_format is not None else {}
+    return _text(_request(client, model, messages, **options))
 
-        content = getattr(getattr(choices[0], "message", None), "content", None)
-        if not isinstance(content, str) or not content.strip():
-            raise LLMError("LLM không trả nội dung văn bản.")
-        return content
 
-    raise safe_error
+def chat_with_tools(messages: list[ChatCompletionMessageParam], tools: list[dict]) -> dict:
+    """Giữ nguyên ID và chuỗi arguments để ghép phản hồi tool ở bước tiếp theo."""
+    client, model, _ = settings()
+    message = _request(client, model, messages, tools=tools)
+    if not getattr(message, "tool_calls", None):
+        return {"role": "assistant", "content": _text(message)}
+
+    calls = []
+    seen_ids = set()
+    for call in message.tool_calls:
+        call_id = getattr(call, "id", None)
+        function = getattr(call, "function", None)
+        name = getattr(function, "name", None)
+        arguments = getattr(function, "arguments", None)
+        if (
+            getattr(call, "type", None) != "function"
+            or not isinstance(call_id, str)
+            or not call_id.strip()
+            or call_id in seen_ids
+            or not isinstance(name, str)
+            or not name
+            or not isinstance(arguments, str)
+        ):
+            raise LLMError("LLM trả yêu cầu gọi công cụ sai định dạng.")
+        seen_ids.add(call_id)
+        calls.append({
+            "id": call_id,
+            "type": "function",
+            "function": {"name": name, "arguments": arguments},
+        })
+    return {"role": "assistant", "content": getattr(message, "content", None), "tool_calls": calls}
 
 
 def structured(messages: list[ChatCompletionMessageParam], schema: dict) -> str:

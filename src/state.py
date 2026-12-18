@@ -48,6 +48,7 @@ class HelpdeskState(TurnInput, total=False):
     phone: str | None
     schema_error: bool
     steps_left: int
+    turn_message_start: int
 
     approval: RefundApproval | None
     approved: bool | None

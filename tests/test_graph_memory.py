@@ -8,7 +8,7 @@ import pytest
 from src import memory
 from src.graph import build_graph
 from src.llm_client import LLMError
-from src.nodes import classify, rag_policy
+from src.nodes import classify, rag_policy, tool_agent
 from src.tools import storage
 
 QUESTION = "Còn nguyên seal, đổi ý trong bao lâu?"
@@ -26,6 +26,9 @@ def graph(tmp_path, monkeypatch):
     monkeypatch.setattr(classify, "structured", Mock(return_value=POLICY))
     monkeypatch.setattr(memory, "structured", Mock(return_value='{"facts":[]}'))
     monkeypatch.setattr(rag_policy, "chat", Mock(return_value=ANSWER))
+    monkeypatch.setattr(tool_agent, "chat_with_tools", Mock(return_value={
+        "role": "assistant", "content": "Bạn muốn kiểm tra mẫu chuột nào?",
+    }))
     return build_graph()
 
 
@@ -53,7 +56,7 @@ def test_citation_uses_current_retrieval_only(graph):
     third = invoke(graph, text="Còn chuột không dây không?")
     assert third["retrieved_chunks"] == []
     assert third["citation_ok"] is None
-    assert third["answer"] == ""
+    assert third["answer"] == "Bạn muốn kiểm tra mẫu chuột nào?"
 
 
 def test_memory_source_and_prompt_across_sessions(graph):

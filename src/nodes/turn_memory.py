@@ -6,6 +6,7 @@ from langchain_core.runnables import RunnableConfig
 
 from src import memory
 from src.llm_client import LLMError
+from src.nodes.tool_agent import MAX_AGENT_STEPS
 from src.state import HelpdeskState
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,8 @@ def begin_turn(state: HelpdeskState, config: RunnableConfig) -> HelpdeskState:
         "session_id": session_id,
         "turn": state.get("turn", 0) + 1,
         "memory_context": context,
+        "steps_left": MAX_AGENT_STEPS,
+        "turn_message_start": len(state.get("messages", [])),
         "retrieved_chunks": [],
         "citation_ok": None,
         "answer": "",
