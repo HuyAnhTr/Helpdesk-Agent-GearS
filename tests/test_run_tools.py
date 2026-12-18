@@ -79,9 +79,13 @@ def test_loop_stops_across_steps_and_resets_on_new_turn(monkeypatch):
     assert dispatch.call_count == 1 and model.call_count == 2
     assert first["messages"][-2]["tool_call_id"] == "b"
     assert len(first["audit_events"]) == 1
+    assert first["audit_trace"]["tool_calls"] == first["audit_events"]
     second = graph.invoke({"user_text": "Tra lại đơn GS-1001"}, CONFIG)
     assert dispatch.call_count == 2
     assert second["answer"] == "Đã tra lại."
+    assert first["run_id"] != second["run_id"]
+    assert len(second["audit_events"]) == 2
+    assert second["audit_trace"]["tool_calls"] == second["audit_events"][1:]
     assert second["error_message"] is None
     assert second["fallback_reason"] is None and not second["needs_handoff"]
 
@@ -109,6 +113,7 @@ def test_invalid_or_missing_order_is_reported_and_can_be_corrected(bad, monkeypa
     error = json.loads(error_message["content"])
     assert set(error) == {"ok", "error", "hint"} and error["ok"] is False
     first, second = result["audit_events"]
+    assert result["audit_trace"]["tool_calls"] == [first, second]
     assert first["error"] == error["error"] and second["ok"]
     assert result["answer"] == "Đã tìm thấy."
 
@@ -178,4 +183,5 @@ def test_budget_stops_distinct_calls(monkeypatch):
     assert result["answer"] == tool_agent.BUDGET_EXHAUSTED
     assert result["fallback_reason"] == "step_budget" and result["needs_handoff"]
     assert result["steps_left"] == 0
+    assert result["audit_trace"]["tool_calls"] == result["audit_events"]
     assert len(result["audit_events"]) == tool_agent.MAX_AGENT_STEPS - 1

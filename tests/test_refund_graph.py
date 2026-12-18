@@ -49,9 +49,10 @@ def snapshot():
 
 
 @pytest.mark.parametrize("approved", [False, True])
-def test_c07_pause_and_resume(graph, approved):
+def test_c07_pause_and_resume(graph, approved, runs_dir):
     before = snapshot()
     waiting = graph.invoke(C07, CONFIG)
+    assert waiting["audit_trace"] is None and not list(runs_dir.glob("*.jsonl"))
     prompt = waiting["__interrupt__"][0].value
     assert (prompt["order_id"], prompt["amount_vnd"]) == ("GS-1005", 1490000)
     assert waiting["approved"] is None and waiting["approval"] is None
@@ -73,6 +74,12 @@ def test_c07_pause_and_resume(graph, approved):
     tools = ["lookup_order", "check_refund"] + (["execute_refund"] if approved else [])
     assert [call.args[0] for call in registry.call_tool.call_args_list] == tools
     assert [event["tool"] for event in result["audit_events"]] == tools
+    (path,) = runs_dir.glob("*.jsonl")
+    assert path.name == "trace_demo11_turn1.jsonl"
+    trace = json.loads(path.read_text(encoding="utf-8"))
+    assert trace == result["audit_trace"]
+    assert trace["approved"] is approved and trace["run_id"] == C07["run_id"]
+    assert trace["tool_calls"] == result["audit_events"]
     if not approved:
         assert snapshot() == before
         assert "từ chối" in result["answer"]

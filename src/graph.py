@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from src.llm_client import LLMError
+from src.nodes.audit_log import audit_log
 from src.nodes.classify import classify_intent
 from src.nodes.fallback import fallback
 from src.nodes.guard import guard
@@ -44,15 +45,15 @@ def after_classify(
     return "fallback"
 
 
-def after_agent(state: HelpdeskState) -> Literal["run_tools", "save_memory", "__end__"]:
+def after_agent(state: HelpdeskState) -> Literal["run_tools", "save_memory", "audit_log"]:
     # Các node tool đã gọi fallback để lưu cùng phản hồi vào lịch sử hội thoại.
     if state.get("fallback_reason"):
-        return END
+        return "audit_log"
     return "run_tools" if state["messages"][-1].get("tool_calls") else "save_memory"
 
 
-def after_tools(state: HelpdeskState) -> Literal["tool_agent", "__end__"]:
-    return END if state.get("fallback_reason") else "tool_agent"
+def after_tools(state: HelpdeskState) -> Literal["tool_agent", "audit_log"]:
+    return "audit_log" if state.get("fallback_reason") else "tool_agent"
 
 
 def build_graph():
@@ -61,6 +62,8 @@ def build_graph():
     Truyền user_text mới mỗi lượt, customer_id=None cho khách ẩn danh.
     Guard chạy tự động. Caller có thể chặn thêm một lượt bằng blocked=True.
     Đổi thread_id khi mở phiên mới. session_id mặc định lấy từ thread_id.
+    Lấy run_id từ kết quả. audit_trace là dòng đã lưu trong runs/trace_<run_id>.jsonl,
+    hoặc None khi đang chờ duyệt hay khi không ghi được tệp.
     """
     graph = StateGraph(HelpdeskState, input_schema=TurnInput)
     graph.add_node("begin_turn", begin_turn)
@@ -75,6 +78,7 @@ def build_graph():
     graph.add_node("refund_approval", refund_approval)
     graph.add_node("refund_execute", refund_execute)
     graph.add_node("save_memory", save_memory)
+    graph.add_node("audit_log", audit_log)
 
     graph.add_edge(START, "begin_turn")
     graph.add_edge("begin_turn", "guard")
@@ -95,14 +99,15 @@ def build_graph():
     graph.add_conditional_edges(
         "refund_prepare",
         lambda state: state.get("refund_proposal") is not None,
-        {True: "refund_approval", False: END},
+        {True: "refund_approval", False: "audit_log"},
     )
     graph.add_conditional_edges(
         "refund_approval",
         lambda state: state.get("approved") is True,
-        {True: "refund_execute", False: END},
+        {True: "refund_execute", False: "audit_log"},
     )
     graph.add_edge("refund_execute", "save_memory")
-    graph.add_edge("fallback", END)
-    graph.add_edge("save_memory", END)
+    graph.add_edge("fallback", "audit_log")
+    graph.add_edge("save_memory", "audit_log")
+    graph.add_edge("audit_log", END)
     return graph.compile(checkpointer=InMemorySaver())

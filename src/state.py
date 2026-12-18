@@ -46,7 +46,7 @@ class HelpdeskState(TurnInput, total=False):
     """Mỗi node trả về các trường do nó cập nhật.
 
     Graph tăng turn khi bắt đầu lượt, giữ nguyên khi resume từ interrupt.
-    Caller cấp run_id mới. Guard kiểm tra lại đầu vào ở từng lượt.
+    Caller có thể cấp run_id mới, mặc định graph tự tạo. Guard kiểm tra lại đầu vào ở từng lượt.
     """
 
     turn: int
@@ -56,6 +56,10 @@ class HelpdeskState(TurnInput, total=False):
 
     messages: Annotated[list[dict], add]
     audit_events: Annotated[list[dict], add]
+    turn_audit_start: int
+    turn_started_ns: int
+    audit_trace: dict | None
+    last_run_id: str
 
     intent: str | None
     order_id: str | None
