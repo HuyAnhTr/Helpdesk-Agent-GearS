@@ -49,6 +49,8 @@ class HelpdeskState(TurnInput, total=False):
     schema_error: bool
     steps_left: int
     turn_message_start: int
+    tool_signatures: list[str]
+    ticket_id: str | None
 
     approval: RefundApproval | None
     approved: bool | None

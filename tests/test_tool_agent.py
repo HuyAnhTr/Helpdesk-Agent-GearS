@@ -81,18 +81,21 @@ def test_invalid_tool_requests_stop_without_dispatch(create, calls):
     assert "tool_calls" not in result["messages"][-1]
 
 
-def test_graph_resets_budget_and_does_not_replay_unanswered_calls(create, monkeypatch):
+def test_graph_resets_budget_and_does_not_replay_previous_calls(create, monkeypatch):
     intents = ["tra_don", "kiem_ton", "tao_ticket"]
     monkeypatch.setattr(classify, "structured", Mock(side_effect=[
         json.dumps({"intent": intent, "order_id": None, "phone": None}) for intent in intents
     ]))
-    create.side_effect = [reply(calls=[CALL]), reply("Bạn cần mẫu nào?"), reply("Bạn mô tả sự cố nhé.")]
+    create.side_effect = [
+        reply(calls=[CALL]), reply("Đơn đang chờ xác nhận."),
+        reply("Bạn cần mẫu nào?"), reply("Bạn mô tả sự cố nhé."),
+    ]
     graph = build_graph()
     config = {"configurable": {"thread_id": "test08"}}
-    for text in (QUESTION, "Còn chuột không?", "Mở phiếu hỗ trợ"):
+    for text, steps in ((QUESTION, 2), ("Còn chuột không?", 1), ("Mở phiếu hỗ trợ", 1)):
         result = graph.invoke({"user_text": text}, config=config)
-        assert result["steps_left"] == MAX_AGENT_STEPS - 1
-        sent = create.call_args.kwargs["messages"]
+        assert result["steps_left"] == MAX_AGENT_STEPS - steps
+        sent = create.call_args_list[-steps].kwargs["messages"]
         assert sent[-1]["content"] == text
         assert all("tool_calls" not in message for message in sent)
     assert result["answer"] == "Bạn mô tả sự cố nhé."

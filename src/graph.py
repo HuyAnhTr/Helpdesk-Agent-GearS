@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 
 from src.nodes.classify import classify_intent
 from src.nodes.rag_policy import answer_policy
+from src.nodes.run_tools import run_tools
 from src.nodes.tool_agent import tool_agent
 from src.nodes.turn_memory import begin_turn, save_memory
 from src.nodes.verify_citations import verify_citations
@@ -23,6 +24,14 @@ def after_classify(state: HelpdeskState) -> Literal["rag_policy", "tool_agent", 
     return "save_memory"
 
 
+def after_agent(state: HelpdeskState) -> Literal["run_tools", "save_memory"]:
+    return "run_tools" if state["messages"][-1].get("tool_calls") else "save_memory"
+
+
+def after_tools(state: HelpdeskState) -> Literal["tool_agent", "save_memory"]:
+    return "save_memory" if state.get("error_message") else "tool_agent"
+
+
 def build_graph():
     """Tái sử dụng graph và thread_id giữa các lượt cùng phiên.
 
@@ -34,6 +43,7 @@ def build_graph():
     graph.add_node("begin_turn", begin_turn)
     graph.add_node("classify", classify_intent)
     graph.add_node("tool_agent", tool_agent)
+    graph.add_node("run_tools", run_tools)
     graph.add_node("rag_policy", answer_policy)
     graph.add_node("verify_citations", verify_citations)
     graph.add_node("save_memory", save_memory)
@@ -45,7 +55,8 @@ def build_graph():
         {True: END, False: "classify"},
     )
     graph.add_conditional_edges("classify", after_classify)
-    graph.add_edge("tool_agent", "save_memory")
+    graph.add_conditional_edges("tool_agent", after_agent)
+    graph.add_conditional_edges("run_tools", after_tools)
     graph.add_edge("rag_policy", "verify_citations")
     graph.add_edge("verify_citations", "save_memory")
     graph.add_edge("save_memory", END)

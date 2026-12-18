@@ -25,6 +25,8 @@ def begin_turn(state: HelpdeskState, config: RunnableConfig) -> HelpdeskState:
         "turn": state.get("turn", 0) + 1,
         "memory_context": context,
         "steps_left": MAX_AGENT_STEPS,
+        "tool_signatures": [],
+        "ticket_id": None,
         "turn_message_start": len(state.get("messages", [])),
         "retrieved_chunks": [],
         "citation_ok": None,
