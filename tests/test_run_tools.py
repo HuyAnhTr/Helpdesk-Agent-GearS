@@ -8,6 +8,7 @@ import pytest
 
 from src import memory
 from src.graph import build_graph
+from src.llm_client import LLMError
 from src.nodes import classify, tool_agent
 from src.nodes.run_tools import LOOP_DETECTED, run_tools
 from src.tools import registry, storage
@@ -74,6 +75,7 @@ def test_loop_stops_across_steps_and_resets_on_new_turn(monkeypatch):
     graph = build_graph()
     first = graph.invoke({"user_text": "Đơn GS-1001?"}, CONFIG)
     assert first["answer"] == first["error_message"] == LOOP_DETECTED
+    assert first["fallback_reason"] == "tool_loop" and first["needs_handoff"]
     assert dispatch.call_count == 1 and model.call_count == 2
     assert first["messages"][-2]["tool_call_id"] == "b"
     assert len(first["audit_events"]) == 1
@@ -81,6 +83,7 @@ def test_loop_stops_across_steps_and_resets_on_new_turn(monkeypatch):
     assert dispatch.call_count == 2
     assert second["answer"] == "Đã tra lại."
     assert second["error_message"] is None
+    assert second["fallback_reason"] is None and not second["needs_handoff"]
 
 
 def test_duplicate_in_batch_matches_all_ids_and_skips_later_write():
@@ -136,6 +139,20 @@ def test_repeated_ticket_returns_confirmed_id_without_second_write(monkeypatch):
     dispatch.assert_called_once()
 
 
+def test_service_failure_after_ticket_preserves_receipt(monkeypatch):
+    classify.structured.return_value = '{"intent":"tao_ticket","order_id":null,"phone":null}'
+    model = Mock(side_effect=[request(TICKET), LLMError("private_detail")])
+    monkeypatch.setattr(tool_agent, "chat_with_tools", model)
+    monkeypatch.setattr(memory, "remember", Mock())
+    result = build_graph().invoke({"customer_id": "KH01", "user_text": "Tạo phiếu hỗ trợ"}, CONFIG)
+    (ticket,) = storage.read_json("phieu_ho_tro.json")
+    assert ticket["ticket_id"] in result["answer"]
+    assert "mở phiếu" not in result["answer"] and "private_detail" not in result["answer"]
+    assert result["fallback_reason"] == "service_error" and result["needs_handoff"]
+    assert result["messages"][-1] == answer(result["answer"])
+    memory.remember.assert_not_called()
+
+
 def test_write_permissions_and_blocked_request():
     refund = call("refund", "execute_refund", {"approval": {"approved": True}})
     before = storage.read_json("don_hang.json")
@@ -159,5 +176,6 @@ def test_budget_stops_distinct_calls(monkeypatch):
     monkeypatch.setattr(tool_agent, "chat_with_tools", model)
     result = build_graph().invoke({"user_text": "Tra đơn"}, CONFIG)
     assert result["answer"] == tool_agent.BUDGET_EXHAUSTED
+    assert result["fallback_reason"] == "step_budget" and result["needs_handoff"]
     assert result["steps_left"] == 0
     assert len(result["audit_events"]) == tool_agent.MAX_AGENT_STEPS - 1

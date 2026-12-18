@@ -1,11 +1,14 @@
 """Ghép phân loại, điều phối tool, chính sách và bộ nhớ khách hàng."""
 
+from collections.abc import Callable
 from typing import Literal
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
+from src.llm_client import LLMError
 from src.nodes.classify import classify_intent
+from src.nodes.fallback import fallback
 from src.nodes.guard import guard
 from src.nodes.rag_policy import answer_policy
 from src.nodes.refund import refund_approval, refund_execute, refund_prepare
@@ -16,26 +19,40 @@ from src.nodes.verify_citations import verify_citations
 from src.state import HelpdeskState, TurnInput
 
 
+def with_llm_fallback(node: Callable[[HelpdeskState], HelpdeskState | dict]):
+    """Giữ lỗi dịch vụ bên trong graph, không đưa chi tiết lỗi vào câu trả lời."""
+    def run(state: HelpdeskState) -> HelpdeskState | dict:
+        try:
+            return node(state)
+        except LLMError:
+            return {"fallback_reason": "service_error"}
+
+    return run
+
+
 def after_classify(
     state: HelpdeskState,
-) -> Literal["rag_policy", "tool_agent", "refund_prepare", "save_memory", "__end__"]:
-    if state["schema_error"]:
-        return END
+) -> Literal["rag_policy", "tool_agent", "refund_prepare", "fallback"]:
+    if state.get("fallback_reason") or state["schema_error"]:
+        return "fallback"
     if state["intent"] == "hoan_tien_doi_tra":
         return "refund_prepare"
     if state["intent"] == "hoi_chinh_sach":
         return "rag_policy"
     if state["intent"] in {"tra_don", "kiem_ton", "tao_ticket"}:
         return "tool_agent"
-    return "save_memory"
+    return "fallback"
 
 
-def after_agent(state: HelpdeskState) -> Literal["run_tools", "save_memory"]:
+def after_agent(state: HelpdeskState) -> Literal["run_tools", "save_memory", "__end__"]:
+    # Các node tool đã gọi fallback để lưu cùng phản hồi vào lịch sử hội thoại.
+    if state.get("fallback_reason"):
+        return END
     return "run_tools" if state["messages"][-1].get("tool_calls") else "save_memory"
 
 
-def after_tools(state: HelpdeskState) -> Literal["tool_agent", "save_memory"]:
-    return "save_memory" if state.get("error_message") else "tool_agent"
+def after_tools(state: HelpdeskState) -> Literal["tool_agent", "__end__"]:
+    return END if state.get("fallback_reason") else "tool_agent"
 
 
 def build_graph():
@@ -48,10 +65,11 @@ def build_graph():
     graph = StateGraph(HelpdeskState, input_schema=TurnInput)
     graph.add_node("begin_turn", begin_turn)
     graph.add_node("guard", guard)
-    graph.add_node("classify", classify_intent)
+    graph.add_node("fallback", fallback)
+    graph.add_node("classify", with_llm_fallback(classify_intent))
     graph.add_node("tool_agent", tool_agent)
     graph.add_node("run_tools", run_tools)
-    graph.add_node("rag_policy", answer_policy)
+    graph.add_node("rag_policy", with_llm_fallback(answer_policy))
     graph.add_node("verify_citations", verify_citations)
     graph.add_node("refund_prepare", refund_prepare)
     graph.add_node("refund_approval", refund_approval)
@@ -63,12 +81,16 @@ def build_graph():
     graph.add_conditional_edges(
         "guard",
         lambda state: state["blocked"],
-        {True: END, False: "classify"},
+        {True: "fallback", False: "classify"},
     )
     graph.add_conditional_edges("classify", after_classify)
     graph.add_conditional_edges("tool_agent", after_agent)
     graph.add_conditional_edges("run_tools", after_tools)
-    graph.add_edge("rag_policy", "verify_citations")
+    graph.add_conditional_edges(
+        "rag_policy",
+        lambda state: bool(state.get("fallback_reason")),
+        {True: "fallback", False: "verify_citations"},
+    )
     graph.add_edge("verify_citations", "save_memory")
     graph.add_conditional_edges(
         "refund_prepare",
@@ -81,5 +103,6 @@ def build_graph():
         {True: "refund_execute", False: END},
     )
     graph.add_edge("refund_execute", "save_memory")
+    graph.add_edge("fallback", END)
     graph.add_edge("save_memory", END)
     return graph.compile(checkpointer=InMemorySaver())

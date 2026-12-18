@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.domain.config import SHOP_NAME
 from src.llm_client import LLMError, structured
+from src.nodes.fallback import fallback
 from src.nodes.run_tools import tool_event
 from src.skill_loader import SkillLoadError, load_skill_text
 from src.state import HelpdeskState, RefundApproval, RefundProposal
@@ -20,10 +21,6 @@ from src.tools.storage import StorageError
 
 # Hai thread của cùng tiến trình có thể cùng chờ duyệt cho một đơn.
 _REFUND_LOCK = Lock()
-HANDOFF = (
-    "Yêu cầu đổi hàng, hoàn một phần hoặc xử lý riêng từng sản phẩm cần nhân viên xem xét. "
-    "Bạn có muốn mở phiếu hỗ trợ không?"
-)
 INVALID_DECISION = "Quyết định duyệt không hợp lệ. Yêu cầu hoàn tiền chưa được thực hiện."
 
 
@@ -81,7 +78,6 @@ def _explain(code: str, details: RefundDetails) -> str:
         "excluded_product": "Thẻ cào, phần mềm và miếng dán màn hình đã dùng không được hoàn tiền.",
         "invalid_order_status": "Chỉ đơn đã giao có ngày nhận hợp lệ mới được xét đổi trả.",
         "already_refunded": "Đơn này đã được hoàn tiền trước đó.",
-        "needs_staff_review": HANDOFF,
     }.get(code, "Chưa xác minh được điều kiện đổi trả. Bạn vui lòng liên hệ nhân viên.")
 
 
@@ -91,6 +87,10 @@ def refund_prepare(state: HelpdeskState) -> HelpdeskState:
 
     def stop(answer: str) -> HelpdeskState:
         return {"answer": answer, "refund_proposal": None, "audit_events": events}
+
+    def handoff(reason: Literal["staff_review", "service_error"]) -> HelpdeskState:
+        response = fallback({"fallback_reason": reason})
+        return {**response, "refund_proposal": None, "audit_events": events}
 
     try:
         skill = load_skill_text("doi_tra")
@@ -118,10 +118,12 @@ def refund_prepare(state: HelpdeskState) -> HelpdeskState:
 
     try:
         details = _extract(text, skill)
-    except (ValidationError, LLMError):
+    except LLMError:
+        return handoff("service_error")
+    except ValidationError:
         return stop("Chưa xác định được yêu cầu đổi trả. Bạn vui lòng mô tả lại yêu cầu và lý do.")
     if details.requested_action == "staff_review":
-        return stop(HANDOFF)
+        return handoff("staff_review")
     if not details.requested_action:
         return stop("Bạn muốn đổi hàng hay hoàn tiền?")
     if not details.reason:
@@ -132,6 +134,8 @@ def refund_prepare(state: HelpdeskState) -> HelpdeskState:
     if not check["ok"]:
         return stop(check["hint"])
     verdict = check["data"]
+    if verdict["reason_code"] == "needs_staff_review":
+        return handoff("staff_review")
     if not verdict["eligible"] or details.requested_action != "refund":
         return stop(_explain(verdict["reason_code"], details))
 

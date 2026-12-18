@@ -4,16 +4,11 @@ import json
 from hashlib import sha256
 from time import perf_counter_ns
 
-from src.domain.config import SHOP_NAME
+from src.nodes.fallback import LOOP_DETECTED, fallback
 from src.state import HelpdeskState
 from src.tools import registry
 from src.tools.contracts import fail
 from src.tools.storage import StorageError
-
-LOOP_DETECTED = (
-    f"{SHOP_NAME} đã dừng vì yêu cầu gọi công cụ bị lặp với cùng thông tin. "
-    "Bạn vui lòng kiểm tra lại thông tin hoặc nhờ nhân viên hỗ trợ."
-)
 
 
 def _signature(name: str, arguments: dict | None) -> str:
@@ -101,13 +96,6 @@ def run_tools(state: HelpdeskState) -> HelpdeskState:
         "audit_events": events,
     }
     if repeated:
-        answer = LOOP_DETECTED
-        if ticket_id:
-            answer = (
-                f"{SHOP_NAME} đã ghi nhận phiếu {ticket_id} và dừng thao tác lặp. "
-                "Bạn có thể dùng mã này để theo dõi yêu cầu."
-            )
-        update["answer"] = answer
-        update["error_message"] = LOOP_DETECTED
-        messages.append({"role": "assistant", "content": answer})
+        update.update(fallback({"fallback_reason": "tool_loop", "ticket_id": ticket_id}))
+        messages.append({"role": "assistant", "content": update["answer"]})
     return update

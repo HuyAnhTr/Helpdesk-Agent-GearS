@@ -8,6 +8,12 @@ from langgraph.channels import UntrackedValue
 from src.rag.retriever import RetrievedChunk
 
 
+FallbackReason = Literal[
+    "blocked", "out_of_scope", "schema_error", "step_budget", "tool_loop",
+    "service_error", "tool_denied", "staff_review",
+]
+
+
 class RefundProposal(TypedDict):
     """Thông tin cố định từ bước kiểm tra, trước khi nhân viên quyết định."""
 
@@ -55,6 +61,8 @@ class HelpdeskState(TurnInput, total=False):
     order_id: str | None
     phone: str | None
     schema_error: bool
+    fallback_reason: FallbackReason | None
+    needs_handoff: bool
     steps_left: int
     turn_message_start: int
     tool_signatures: list[str]

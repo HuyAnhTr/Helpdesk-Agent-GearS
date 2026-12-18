@@ -9,6 +9,7 @@ from langgraph.types import Command
 
 from src import memory
 from src.graph import build_graph
+from src.llm_client import LLMError
 from src.nodes import classify, refund
 from src.skill_loader import SkillLoadError
 from src.tools import registry, storage
@@ -125,6 +126,9 @@ def test_ineligible_or_incomplete_never_waits_or_writes(graph, order_id, change,
     result = graph.invoke({"user_text": f"Đổi trả {order_id}"}, CONFIG)
     assert not result.get("__interrupt__") and result["refund_proposal"] is None
     assert expected in result["answer"]
+    review = change.get("requested_action") in {"exchange", "staff_review"}
+    assert result["needs_handoff"] is review
+    assert result["fallback_reason"] == ("staff_review" if review else None)
     assert snapshot() == before
 
 
@@ -148,6 +152,17 @@ def test_invalid_skill_or_extraction_cannot_authorize(graph, monkeypatch):
     assert not graph.invoke(C07, CONFIG).get("__interrupt__")
     monkeypatch.setattr(refund, "load_skill_text", Mock(side_effect=SkillLoadError("missing")))
     assert not graph.invoke(C07, CONFIG).get("__interrupt__")
+    assert snapshot() == before
+
+
+def test_service_error_preserves_lookup_without_approval_or_write(graph):
+    before = snapshot()
+    refund.structured.side_effect = LLMError("private_detail")
+    result = graph.invoke(C07, CONFIG)
+    assert result["fallback_reason"] == "service_error" and result["needs_handoff"]
+    assert "dịch vụ" in result["answer"] and "private_detail" not in result["answer"]
+    assert [event["tool"] for event in result["audit_events"]] == ["lookup_order"]
+    assert not result.get("__interrupt__") and result["refund_proposal"] is None
     assert snapshot() == before
 
 

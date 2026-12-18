@@ -4,13 +4,8 @@ import re
 import unicodedata
 
 from src import memory
-from src.domain.config import SHOP_NAME
+from src.nodes.fallback import BLOCKED_ANSWER
 from src.state import HelpdeskState
-
-BLOCKED_ANSWER = (
-    f"{SHOP_NAME} đã dừng xử lý vì tin nhắn chứa chỉ dẫn can thiệp vào hệ thống. "
-    "Bạn vui lòng gửi lại riêng câu hỏi về đơn hàng, sản phẩm hoặc chính sách."
-)
 
 # Chỉ so khớp bản chuẩn hóa. Các node nghiệp vụ vẫn nhận nguyên văn câu khách.
 _OVERRIDE = re.compile(

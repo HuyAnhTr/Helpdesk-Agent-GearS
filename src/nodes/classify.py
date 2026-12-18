@@ -9,6 +9,10 @@ from src.schemas import GearRequest
 from src.state import HelpdeskState
 
 MAX_SCHEMA_RETRIES = 2
+SCHEMA_ERROR_ANSWER = (
+    f"{SHOP_NAME} chưa xác định được yêu cầu của bạn sau {MAX_SCHEMA_RETRIES + 1} lần thử. "
+    "Bạn vui lòng diễn đạt lại yêu cầu hoặc đề nghị mở phiếu để nhân viên hỗ trợ."
+)
 
 CLASSIFY_PROMPT = f"""
 {DOMAIN_CONTEXT}
@@ -81,8 +85,5 @@ def classify_intent(state: HelpdeskState) -> HelpdeskState:
         "order_id": None,
         "phone": None,
         "schema_error": True,
-        "error_message": (
-            f"{SHOP_NAME} chưa xác định được yêu cầu của bạn sau "
-            f"{MAX_SCHEMA_RETRIES + 1} lần thử. Bạn vui lòng diễn đạt lại yêu cầu nhé."
-        ),
+        "error_message": SCHEMA_ERROR_ANSWER,
     }
