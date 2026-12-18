@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "data": {
+    "orders": [
+      {
+        "order_id": "GS-1001",
+        "customer_id": "KH01",
+        "phone": "0900000001",
+        "items": [
+          {
+            "product_id": "SP01",
+            "quantity": 1,
+            "unit_price_vnd": 890000
+          }
+        ],
+        "total_vnd": 890000,
+        "status": "cho_xac_nhan",
+        "ordered_on": "2026-12-17",
+        "delivered_on": null
+      }
+    ]
+  }
+}
