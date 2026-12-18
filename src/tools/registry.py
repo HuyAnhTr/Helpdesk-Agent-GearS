@@ -15,15 +15,6 @@ from src.tools.refund_tools import CHECK_REFUND, EXECUTE_REFUND, check_refund, e
 from src.tools.stock_tools import CHECK_STOCK, check_stock
 from src.tools.ticket_tools import CREATE_TICKET, create_ticket
 
-from dataclasses import dataclass
-from typing import Any, Callable
-
-from src.tools.contracts import ToolContract, fail
-from src.tools.order_tools import LOOKUP_ORDER, lookup_order
-from src.tools.refund_tools import CHECK_REFUND, EXECUTE_REFUND, check_refund, execute_refund
-from src.tools.stock_tools import CHECK_STOCK, check_stock
-from src.tools.ticket_tools import CREATE_TICKET, create_ticket
-
 
 @dataclass(frozen=True)
 class RegisteredTool:
