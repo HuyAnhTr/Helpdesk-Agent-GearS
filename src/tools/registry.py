@@ -8,6 +8,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from src.tools import mcp_client
+from src.tools.contracts import ToolContract, fail
+from src.tools.order_tools import LOOKUP_ORDER, lookup_order
+from src.tools.refund_tools import CHECK_REFUND, EXECUTE_REFUND, check_refund, execute_refund
+from src.tools.stock_tools import CHECK_STOCK, check_stock
+from src.tools.ticket_tools import CREATE_TICKET, create_ticket
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
 from src.tools.contracts import ToolContract, fail
 from src.tools.order_tools import LOOKUP_ORDER, lookup_order
 from src.tools.refund_tools import CHECK_REFUND, EXECUTE_REFUND, check_refund, execute_refund
@@ -77,4 +87,7 @@ def call_tool(name: str, arguments: Any, *, internal: bool = False) -> dict[str,
     if missing:
         return fail("invalid_input", f"Thiếu tham số bắt buộc: {', '.join(missing)}.")
 
+    # NC #9: khi bật GEARS_USE_MCP=1, tool đọc đi qua MCP Server thay vì gọi hàm trực tiếp.
+    if mcp_client.routes(name):
+        return mcp_client.call_tool(name, arguments)
     return tool.handler(**arguments)
