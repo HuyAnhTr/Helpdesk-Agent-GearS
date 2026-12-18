@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 from functools import lru_cache
+from html import escape
 from typing import Any
 
 from src.domain.config import DOMAIN_CONTEXT, SHOP_NAME
@@ -71,7 +72,7 @@ def answer_policy(state: HelpdeskState) -> dict[str, Any]:
         messages.append({"role": "user", "content": context})
     messages.append({
         "role": "user",
-        "content": f"{format_context(chunks)}\n\n<cau_hoi>\n{question}\n</cau_hoi>",
+        "content": f"{format_context(chunks)}\n\n<cau_hoi>\n{escape(question, quote=False)}\n</cau_hoi>",
     })
     answer = chat(messages).strip()
     if NO_EVIDENCE_MARKER in answer:

@@ -3,6 +3,8 @@
 from operator import add
 from typing import Annotated, Literal, TypedDict
 
+from langgraph.channels import UntrackedValue
+
 from src.rag.retriever import RetrievedChunk
 
 
@@ -25,14 +27,15 @@ class TurnInput(TypedDict, total=False):
     session_id: str
     user_text: str
     customer_id: str | None
-    blocked: bool
+    # Cờ chặn chỉ áp dụng cho lượt hiện tại, kể cả khi caller đặt sẵn.
+    blocked: Annotated[bool, UntrackedValue(bool)]
 
 
 class HelpdeskState(TurnInput, total=False):
     """Mỗi node trả về các trường do nó cập nhật.
 
     Graph tăng turn khi bắt đầu lượt, giữ nguyên khi resume từ interrupt.
-    Caller cấp run_id mới và kết quả guard (blocked) cho từng lượt.
+    Caller cấp run_id mới. Guard kiểm tra lại đầu vào ở từng lượt.
     """
 
     turn: int

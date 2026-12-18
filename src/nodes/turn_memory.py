@@ -1,4 +1,4 @@
-"""Nạp ngữ cảnh và lưu thông tin khách ở hai đầu một lượt hội thoại."""
+"""Khởi tạo lượt trước guard và lưu thông tin khách khi kết thúc."""
 
 import logging
 
@@ -15,15 +15,10 @@ logger = logging.getLogger(__name__)
 def begin_turn(state: HelpdeskState, config: RunnableConfig) -> HelpdeskState:
     """Chỉ chạy từ START, trước khi phân loại tin nhắn mới."""
     session_id = state.get("session_id") or str(config["configurable"]["thread_id"])
-    context = ""
-    if state.get("customer_id") and not state.get("blocked"):
-        facts = memory.load_facts(state["customer_id"])
-        context = memory.format_facts(facts)
-
     return {
         "session_id": session_id,
         "turn": state.get("turn", 0) + 1,
-        "memory_context": context,
+        "memory_context": "",
         "steps_left": MAX_AGENT_STEPS,
         "tool_signatures": [],
         "ticket_id": None,

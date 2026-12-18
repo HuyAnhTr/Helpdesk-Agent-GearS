@@ -6,6 +6,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from src.nodes.classify import classify_intent
+from src.nodes.guard import guard
 from src.nodes.rag_policy import answer_policy
 from src.nodes.run_tools import run_tools
 from src.nodes.tool_agent import tool_agent
@@ -36,11 +37,12 @@ def build_graph():
     """Tái sử dụng graph và thread_id giữa các lượt cùng phiên.
 
     Truyền user_text mới mỗi lượt, customer_id=None cho khách ẩn danh.
-    Khi caller dùng guard, truyền blocked=True/False theo từng lượt.
+    Guard chạy tự động. Caller có thể chặn thêm một lượt bằng blocked=True.
     Đổi thread_id khi mở phiên mới. session_id mặc định lấy từ thread_id.
     """
     graph = StateGraph(HelpdeskState, input_schema=TurnInput)
     graph.add_node("begin_turn", begin_turn)
+    graph.add_node("guard", guard)
     graph.add_node("classify", classify_intent)
     graph.add_node("tool_agent", tool_agent)
     graph.add_node("run_tools", run_tools)
@@ -49,9 +51,10 @@ def build_graph():
     graph.add_node("save_memory", save_memory)
 
     graph.add_edge(START, "begin_turn")
+    graph.add_edge("begin_turn", "guard")
     graph.add_conditional_edges(
-        "begin_turn",
-        lambda state: state.get("blocked", False),
+        "guard",
+        lambda state: state["blocked"],
         {True: END, False: "classify"},
     )
     graph.add_conditional_edges("classify", after_classify)
