@@ -228,11 +228,7 @@ class Retriever:
 
         ranked = sorted(
             range(self._document_count),
-            key=lambda index: (
-                combined_scores[index],
-                self.chunks[index]["doc_id"],
-            ),
-            reverse=True,
+            key=lambda index: (-combined_scores[index], index),
         )
         results: list[RetrievedChunk] = []
         for index in ranked[:limit]:
