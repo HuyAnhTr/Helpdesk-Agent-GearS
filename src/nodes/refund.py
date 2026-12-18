@@ -10,7 +10,7 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.domain.config import SHOP_NAME
-from src.llm_client import LLMError, structured
+from src.llm_client import LLMError, should_retry, structured
 from src.nodes.fallback import fallback
 from src.nodes.run_tools import tool_event
 from src.skill_loader import SkillLoadError, load_skill_text
@@ -81,21 +81,12 @@ def _explain(code: str, details: RefundDetails) -> str:
     }.get(code, "Chưa xác minh được điều kiện đổi trả. Bạn vui lòng liên hệ nhân viên.")
 
 
-def refund_prepare(state: HelpdeskState) -> HelpdeskState:
-    """Chỉ đọc. Mọi nhánh thiếu căn cứ đều kết thúc trước bước duyệt."""
+def refund_lookup(state: HelpdeskState) -> HelpdeskState:
+    """Xác minh một lần trước node có thể thử lại khi LLM gặp lỗi."""
     events = []
 
     def stop(answer: str) -> HelpdeskState:
-        return {"answer": answer, "refund_proposal": None, "audit_events": events}
-
-    def handoff(reason: Literal["staff_review", "service_error"]) -> HelpdeskState:
-        response = fallback({"fallback_reason": reason})
-        return {**response, "refund_proposal": None, "audit_events": events}
-
-    try:
-        skill = load_skill_text("doi_tra")
-    except (SkillLoadError, UnicodeError):
-        return stop(f"{SHOP_NAME} chưa đọc được quy trình đổi trả. Bạn vui lòng liên hệ nhân viên.")
+        return {"answer": answer, "verified_order_id": None, "audit_events": events}
 
     text = state["user_text"]
     order_id, phone = state.get("order_id"), state.get("phone")
@@ -116,9 +107,34 @@ def refund_prepare(state: HelpdeskState) -> HelpdeskState:
     if state.get("customer_id") and order["customer_id"] != state["customer_id"]:
         return stop("Đơn hàng chưa khớp với hồ sơ của bạn. Vui lòng kiểm tra lại mã đơn.")
 
+    return {"verified_order_id": order["order_id"], "audit_events": events}
+
+
+def refund_prepare(state: HelpdeskState) -> HelpdeskState:
+    """Chỉ đọc. Mọi nhánh thiếu căn cứ đều kết thúc trước bước duyệt."""
+    events = []
+
+    def stop(answer: str) -> HelpdeskState:
+        return {"answer": answer, "refund_proposal": None, "audit_events": events}
+
+    def handoff(reason: Literal["staff_review", "service_error"]) -> HelpdeskState:
+        response = fallback({"fallback_reason": reason})
+        return {**response, "refund_proposal": None, "audit_events": events}
+
+    order_id = state.get("verified_order_id")
+    if not order_id:
+        return stop("Chưa xác minh được đơn hàng. Bạn kiểm tra lại thông tin nhé.")
+
     try:
-        details = _extract(text, skill)
-    except LLMError:
+        skill = load_skill_text("doi_tra")
+    except (SkillLoadError, UnicodeError):
+        return stop(f"{SHOP_NAME} chưa đọc được quy trình đổi trả. Bạn vui lòng liên hệ nhân viên.")
+
+    try:
+        details = _extract(state["user_text"], skill)
+    except LLMError as error:
+        if should_retry(error):
+            raise
         return handoff("service_error")
     except ValidationError:
         return stop("Chưa xác định được yêu cầu đổi trả. Bạn vui lòng mô tả lại yêu cầu và lý do.")
@@ -129,7 +145,6 @@ def refund_prepare(state: HelpdeskState) -> HelpdeskState:
     if not details.reason:
         return stop("Bạn muốn đổi trả vì sản phẩm lỗi hay vì đổi ý?")
 
-    order_id = order["order_id"]
     check = _call("check_refund", {"order_id": order_id, **details.model_dump()}, events)
     if not check["ok"]:
         return stop(check["hint"])

@@ -5,7 +5,7 @@ import json
 from openai.types.chat import ChatCompletionMessageParam
 
 from src.domain.config import SYSTEM_PROMPT
-from src.llm_client import LLMError, chat_with_tools
+from src.llm_client import LLMError, chat_with_tools, should_retry
 from src.nodes.fallback import BUDGET_EXHAUSTED as BUDGET_EXHAUSTED, fallback
 from src.state import FallbackReason, HelpdeskState
 from src.tools.registry import model_tool_schemas
@@ -46,7 +46,9 @@ def tool_agent(state: HelpdeskState) -> HelpdeskState:
     tools = model_tool_schemas()
     try:
         reply = chat_with_tools(prompt, tools)
-    except LLMError:
+    except LLMError as error:
+        if should_retry(error):
+            raise
         return _stop(state, "service_error", remaining)
 
     calls = reply.get("tool_calls", [])

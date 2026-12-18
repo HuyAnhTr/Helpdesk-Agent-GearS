@@ -4,7 +4,7 @@ from openai.types.chat import ChatCompletionMessageParam
 from pydantic import ValidationError
 
 from src.domain.config import DOMAIN_CONTEXT, SHOP_NAME
-from src.llm_client import structured
+from src.llm_client import LLMError, TransientLLMError, retry_scope, structured
 from src.schemas import GearRequest
 from src.state import HelpdeskState
 
@@ -63,7 +63,15 @@ def classify_intent(state: HelpdeskState) -> HelpdeskState:
             {"role": "system", "content": prompt},
             *inputs,
         ]
-        raw = structured(messages, schema)
+        if attempt == 0:
+            raw = structured(messages, schema)
+        else:
+            # Thử lại ngay yêu cầu sửa JSON qua SDK để không khởi động lại vòng Pydantic.
+            with retry_scope(None):
+                try:
+                    raw = structured(messages, schema)
+                except TransientLLMError as error:
+                    raise LLMError(str(error)) from None
         try:
             request = GearRequest.model_validate_json(raw)
         except ValidationError as error:

@@ -1,6 +1,8 @@
 """Client đồng bộ cho API Chat Completions tương thích OpenAI."""
 
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from os import environ
 from pathlib import Path
@@ -20,19 +22,47 @@ class LLMError(RuntimeError):
     """Lỗi client có thông báo phù hợp để ghi log."""
 
 
-@lru_cache(maxsize=1)
+class TransientLLMError(LLMError):
+    """Lỗi kết nối, hết thời gian chờ hoặc dịch vụ tạm thời không sẵn sàng."""
+
+
+# None khi gọi SDK độc lập. Mỗi lượt chạy graph có ngữ cảnh riêng.
+_graph_retries_left = ContextVar[int | None]("graph_retries_left", default=None)
+
+
+@contextmanager
+def retry_scope(retries_left: int | None):
+    """Chỉ một tầng chịu trách nhiệm thử lại cho mỗi yêu cầu."""
+    token = _graph_retries_left.set(retries_left)
+    try:
+        yield
+    finally:
+        _graph_retries_left.reset(token)
+
+
+def should_retry(error: Exception) -> bool:
+    return isinstance(error, TransientLLMError) and (_graph_retries_left.get() or 0) > 0
+
+
 def settings() -> tuple[OpenAI, str, str]:
+    return _settings(MAX_RETRIES if _graph_retries_left.get() is None else 0)
+
+
+@lru_cache(maxsize=2)
+def _settings(max_retries: int) -> tuple[OpenAI, str, str]:
     """Đọc cấu hình khi gọi lần đầu và tái sử dụng client HTTP."""
     try:
         file_values = dotenv_values(ENV_FILE, encoding="utf-8-sig", interpolate=False)
     except (OSError, UnicodeError):
         pass
     else:
-        return _create_client(file_values)
+        return _create_client(file_values, max_retries)
     raise LLMError("Không đọc được .env của GearS. Kiểm tra quyền đọc và mã hóa UTF-8.")
 
 
-def _create_client(file_values: dict[str, str | None]) -> tuple[OpenAI, str, str]:
+def _create_client(
+    file_values: dict[str, str | None], max_retries: int = MAX_RETRIES,
+) -> tuple[OpenAI, str, str]:
     required = ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL")
     values = {name: (environ.get(name, file_values.get(name)) or "").strip() for name in required}
     missing = [name for name in required if not values[name]]
@@ -66,7 +96,7 @@ def _create_client(file_values: dict[str, str | None]) -> tuple[OpenAI, str, str
             api_key=values["LLM_API_KEY"],
             base_url=values["LLM_BASE_URL"],
             timeout=REQUEST_TIMEOUT_SECONDS,
-            max_retries=MAX_RETRIES,
+            max_retries=max_retries,
         )
     except (OpenAIError, ValueError):
         pass
@@ -77,21 +107,25 @@ def _create_client(file_values: dict[str, str | None]) -> tuple[OpenAI, str, str
 
 def _safe_api_error(error: OpenAIError) -> LLMError:
     if isinstance(error, APITimeoutError):
-        return LLMError("Gọi LLM quá thời gian chờ.")
+        return TransientLLMError("Gọi LLM quá thời gian chờ.")
     if isinstance(error, APIConnectionError):
-        return LLMError("Không kết nối được LLM. Kiểm tra mạng và LLM_BASE_URL.")
+        return TransientLLMError("Không kết nối được LLM. Kiểm tra mạng và LLM_BASE_URL.")
     if isinstance(error, APIStatusError):
         status = error.status_code
         if status in (401, 403):
             return LLMError(f"LLM từ chối quyền truy cập (HTTP {status}). Kiểm tra key và quyền model.")
         if status == 404:
             return LLMError("Không tìm thấy endpoint hoặc model LLM (HTTP 404).")
+        if status == 408:
+            return TransientLLMError("Gọi LLM quá thời gian chờ (HTTP 408).")
         if status == 429:
-            return LLMError("LLM đang giới hạn lượt gọi (HTTP 429). Kiểm tra hạn mức và thử lại sau.")
+            if error.code == "insufficient_quota":
+                return LLMError("Tài khoản LLM đã hết hạn mức. Kiểm tra hạn mức sử dụng.")
+            return TransientLLMError("LLM đang giới hạn lượt gọi (HTTP 429). Kiểm tra hạn mức và thử lại sau.")
         if status in (400, 422):
             return LLMError(f"LLM từ chối yêu cầu (HTTP {status}). Kiểm tra model và LLM_FORMAT.")
         if 500 <= status <= 599:
-            return LLMError(f"Dịch vụ LLM gặp lỗi (HTTP {status}). Thử lại sau.")
+            return TransientLLMError(f"Dịch vụ LLM gặp lỗi (HTTP {status}). Thử lại sau.")
         return LLMError(f"Gọi LLM thất bại (HTTP {status}).")
     return LLMError("SDK không xử lý được yêu cầu hoặc phản hồi LLM.")
 

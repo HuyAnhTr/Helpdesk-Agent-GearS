@@ -72,6 +72,7 @@ class HelpdeskState(TurnInput, total=False):
     tool_signatures: list[str]
     ticket_id: str | None
 
+    verified_order_id: str | None
     refund_proposal: RefundProposal | None
     refund_id: str | None
     approval: RefundApproval | None

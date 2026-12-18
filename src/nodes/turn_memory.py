@@ -6,7 +6,7 @@ from time import perf_counter_ns
 from langchain_core.runnables import RunnableConfig
 
 from src import audit, memory
-from src.llm_client import LLMError
+from src.llm_client import LLMError, should_retry
 from src.nodes.tool_agent import MAX_AGENT_STEPS
 from src.state import HelpdeskState
 
@@ -42,6 +42,7 @@ def begin_turn(state: HelpdeskState, config: RunnableConfig) -> HelpdeskState:
         "schema_error": False,
         "fallback_reason": None,
         "needs_handoff": False,
+        "verified_order_id": None,
         "refund_proposal": None,
         "refund_id": None,
         "approval": None,
@@ -60,6 +61,8 @@ def save_memory(state: HelpdeskState) -> HelpdeskState:
             session_id=state["session_id"],
             turn=state["turn"],
         )
-    except (LLMError, OSError):
+    except (LLMError, OSError) as error:
+        if should_retry(error):
+            raise
         logger.warning("Không lưu được thông tin khách ở lượt này.")
     return {}
