@@ -8,16 +8,21 @@ from langgraph.channels import UntrackedValue
 from src.rag.retriever import RetrievedChunk
 
 
-class RefundApproval(TypedDict):
-    """Quyết định do node duyệt tạo từ phản hồi của nhân viên."""
+class RefundProposal(TypedDict):
+    """Thông tin cố định từ bước kiểm tra, trước khi nhân viên quyết định."""
 
-    approved: bool
-    approved_by: str
     order_id: str
     reason: Literal["loi_nha_san_xuat", "doi_y"]
     seal_status: Literal["nguyen_seal", "da_boc_seal"] | None
     item_used: bool | None
     amount_vnd: int
+
+
+class RefundApproval(RefundProposal):
+    """Quyết định do node duyệt tạo từ phản hồi của nhân viên."""
+
+    approved: bool
+    approved_by: str
 
 
 class TurnInput(TypedDict, total=False):
@@ -55,6 +60,8 @@ class HelpdeskState(TurnInput, total=False):
     tool_signatures: list[str]
     ticket_id: str | None
 
+    refund_proposal: RefundProposal | None
+    refund_id: str | None
     approval: RefundApproval | None
     approved: bool | None
 

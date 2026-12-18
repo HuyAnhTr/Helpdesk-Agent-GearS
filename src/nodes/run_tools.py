@@ -41,6 +41,18 @@ def _dispatch(state: HelpdeskState, name: str, arguments: dict | None) -> dict:
         return fail("storage_error", "Không truy cập được dữ liệu. Nhờ nhân viên kiểm tra lại.")
 
 
+def tool_event(call_id: str, name: str, result: dict, start_ns: int) -> dict:
+    """Chỉ ghi metadata cho cả tool do model đề xuất và tool nội bộ của graph."""
+    return {
+        "tool_call_id": call_id,
+        "tool": name,
+        "side_effect_level": registry.side_effect_level(name),
+        "ok": result["ok"],
+        "error": result.get("error"),
+        "latency_ms": (perf_counter_ns() - start_ns) // 1_000_000,
+    }
+
+
 def run_tools(state: HelpdeskState) -> HelpdeskState:
     """Mỗi ID nhận một phản hồi. Chỉ nối các message và sự kiện mới vào reducer."""
     history = state.get("messages", [])
@@ -75,14 +87,7 @@ def run_tools(state: HelpdeskState) -> HelpdeskState:
             result = _dispatch(state, name, arguments)
             if name == "create_ticket" and result["ok"]:
                 ticket_id = result["data"]["ticket_id"]
-            events.append({
-                "tool_call_id": call["id"],
-                "tool": name,
-                "side_effect_level": registry.side_effect_level(name),
-                "ok": result["ok"],
-                "error": result.get("error"),
-                "latency_ms": (perf_counter_ns() - start) // 1_000_000,
-            })
+            events.append(tool_event(call["id"], name, result, start))
         messages.append({
             "role": "tool",
             "tool_call_id": call["id"],

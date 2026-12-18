@@ -31,6 +31,8 @@ def begin_turn(state: HelpdeskState, config: RunnableConfig) -> HelpdeskState:
         "order_id": None,
         "phone": None,
         "schema_error": False,
+        "refund_proposal": None,
+        "refund_id": None,
         "approval": None,
         "approved": None,
     }
