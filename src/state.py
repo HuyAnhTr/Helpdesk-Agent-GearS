@@ -3,6 +3,8 @@
 from operator import add
 from typing import Annotated, Literal, TypedDict
 
+from src.rag.retriever import RetrievedChunk
+
 
 class RefundApproval(TypedDict):
     """Quyết định do node duyệt tạo từ phản hồi của nhân viên."""
@@ -16,18 +18,27 @@ class RefundApproval(TypedDict):
     amount_vnd: int
 
 
-class HelpdeskState(TypedDict, total=False):
-    """Mỗi node trả về các trường do nó cập nhật.
-
-    Khi bắt đầu lượt mới trên cùng thread, caller cấp run_id mới và
-    khởi tạo lại các trường xử lý theo lượt, kể cả quyết định duyệt.
-    Khi tiếp tục từ interrupt, giữ nguyên trạng thái của lượt hiện tại.
-    """
+class TurnInput(TypedDict, total=False):
+    """Đầu vào mỗi lượt. Dùng một thread cho một phiên của cùng khách."""
 
     run_id: str
     session_id: str
     user_text: str
     customer_id: str | None
+    blocked: bool
+
+
+class HelpdeskState(TurnInput, total=False):
+    """Mỗi node trả về các trường do nó cập nhật.
+
+    Graph tăng turn khi bắt đầu lượt, giữ nguyên khi resume từ interrupt.
+    Caller cấp run_id mới và kết quả guard (blocked) cho từng lượt.
+    """
+
+    turn: int
+    memory_context: str
+    retrieved_chunks: list[RetrievedChunk]
+    citation_ok: bool | None
 
     messages: Annotated[list[dict], add]
     audit_events: Annotated[list[dict], add]
@@ -36,7 +47,6 @@ class HelpdeskState(TypedDict, total=False):
     order_id: str | None
     phone: str | None
     schema_error: bool
-    blocked: bool
     steps_left: int
 
     approval: RefundApproval | None
