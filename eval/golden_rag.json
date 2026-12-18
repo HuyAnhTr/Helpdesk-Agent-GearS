@@ -1,0 +1,57 @@
+[
+  {
+    "_comment": "Bộ golden dùng để đo Recall@3: câu đơn kiểm tra chính sách đổi ý còn nguyên seal.",
+    "question": "Sản phẩm vẫn còn nguyên seal và tôi muốn đổi ý trong bao lâu thì được trả hàng?",
+    "relevant_doc_ids": ["doc#3"],
+    "relevant_sources": ["data/policies/01_doi_tra.md"]
+  },
+  {
+    "_comment": "Câu ghép hai điều khoản: hình thức hoàn tiền và duyệt hoàn tiền.",
+    "question": "GearS hoàn tiền cho đơn COD như thế nào và ai phải duyệt trước khi ghi nhận?",
+    "relevant_doc_ids": ["doc#9", "doc#11"],
+    "relevant_sources": [
+      "data/policies/02_hoan_tien.md"
+    ]
+  },
+  {
+    "_comment": "Câu đơn kiểm tra thời hạn bảo hành của tai nghe.",
+    "question": "Tai nghe bị lỗi loa do nhà sản xuất thì được bảo hành trong thời gian bao lâu?",
+    "relevant_doc_ids": ["doc#16"],
+    "relevant_sources": ["data/policies/03_bao_hanh.md"]
+  },
+  {
+    "_comment": "Câu đồng nghĩa kiểm tra thời gian và chi phí giao hàng liên tỉnh.",
+    "question": "Gửi hàng sang tỉnh khác nhưng không thuộc vùng xa thì dự kiến mất mấy ngày và phí bao nhiêu?",
+    "relevant_doc_ids": ["doc#20", "doc#21"],
+    "relevant_sources": [
+      "data/policies/04_van_chuyen.md"
+    ]
+  },
+  {
+    "_comment": "Câu ghép hai điều khoản thanh toán: đối soát giao dịch trùng và cách hoàn lại.",
+    "question": "Tiền bị trừ hai lần thì tôi nên làm gì và khoản trừ trùng được xử lý ra sao?",
+    "relevant_doc_ids": ["doc#27"],
+    "relevant_sources": ["data/policies/05_thanh_toan.md"]
+  },
+  {
+    "_comment": "Câu đơn kiểm tra giới hạn kiến thức của kho RAG.",
+    "question": "Trợ lý có thể xem số lượng tồn kho hoặc trạng thái đơn hàng cụ thể trong kho chính sách không?",
+    "relevant_doc_ids": ["doc#29"],
+    "relevant_sources": ["data/policies/06_faq_quy_dinh.md"]
+  },
+  {
+    "_comment": "Câu đồng nghĩa kiểm tra chính sách thành viên.",
+    "question": "Khách mua hàng với tư cách thành viên được trừ bao nhiêu phần trăm giá và mức giảm tối đa là bao nhiêu?",
+    "relevant_doc_ids": ["doc#31"],
+    "relevant_sources": ["data/policies/06_faq_quy_dinh.md"]
+  },
+  {
+    "_comment": "Câu ghép điều khoản đổi trả và bảo hành về lỗi sản phẩm sau 15 ngày.",
+    "question": "Sau hơn 15 ngày, sản phẩm bị lỗi nhà sản xuất thì phải xử lý theo bảo hành hay đổi trả và tôi có được hoàn tiền tự động không?",
+    "relevant_doc_ids": ["doc#2", "doc#18", "doc#19"],
+    "relevant_sources": [
+      "data/policies/01_doi_tra.md",
+      "data/policies/03_bao_hanh.md"
+    ]
+  }
+]
