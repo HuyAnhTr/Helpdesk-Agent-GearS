@@ -123,11 +123,24 @@ check_refund (mức 1) -> refund_prepare -> refund_approval: interrupt() chờ y
 
 ### Yêu cầu môi trường
 - **Python 3.13** (tạo môi trường ảo `.venv` sạch).
-- Biến môi trường cấu hình trong `.env` (tạo từ `.env.example`, tuyệt đối **không** commit `.env`).
+- Một API tương thích OpenAI (nhóm dùng FIT-AI, model `Qwen-27B`). Cấu hình trong `.env` tạo từ `.env.example`; tuyệt đối **không** commit `.env`.
 
-### Cài đặt
+### Cài đặt trên Windows (cmd)
+```bat
+git clone https://github.com/HuyAnhTr/Helpdesk-Agent-GearS.git
+cd Helpdesk-Agent-GearS
+
+py -3.13 -m venv .venv
+.venv\Scripts\activate
+
+pip install -r requirements.txt
+copy .env.example .env
+:: Mở .env và điền LLM_API_KEY. LLM_BASE_URL, LLM_MODEL đã có sẵn; giữ LLM_FORMAT=json_schema.
+```
+
+### Cài đặt trên Linux / macOS
 ```bash
-git clone <repo-url>
+git clone https://github.com/HuyAnhTr/Helpdesk-Agent-GearS.git
 cd Helpdesk-Agent-GearS
 
 python3.13 -m venv .venv
@@ -135,33 +148,48 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 cp .env.example .env
-# Điền LLM_API_KEY, LLM_BASE_URL, LLM_MODEL vào tệp .env (giữ LLM_FORMAT=json_schema)
+# Mở .env và điền LLM_API_KEY. LLM_BASE_URL, LLM_MODEL đã có sẵn; giữ LLM_FORMAT=json_schema.
 ```
 
-### Các lệnh chạy chính
+### Các lệnh chạy chính (giống nhau trên mọi hệ điều hành)
 ```bash
-# 1. Chạy trợ lý Helpdesk CLI đa lượt (hỗ trợ duyệt interrupt() y/n)
-python -m src.cli --customer-id KH04
+# 1. Chạy trợ lý Helpdesk CLI đa lượt (duyệt hoàn tiền bằng y/n, gõ /exit để thoát)
+python -m src.cli --customer-id KH01
+#    --staff-id NV01 (mặc định): mã nhân viên giả lập duyệt hoàn tiền.
 
 #    Tùy chọn bật Policy Reviewer (#10):
-python -m src.cli --customer-id KH04 --reviewer
+python -m src.cli --customer-id KH01 --reviewer
 
-#    Tùy chọn tra đơn & tồn kho qua MCP Server (#9):
-GEARS_USE_MCP=1 python -m src.cli --customer-id KH01
+# 2. Khôi phục dữ liệu mẫu về bản gốc trong data/seeds/ (đơn, hoàn tiền, phiếu, bộ nhớ khách).
+#    Chạy sau mỗi lần demo hoàn tiền hoặc tạo phiếu để lần chạy sau ra cùng kết quả.
+python -c "from src.tools.storage import reset_eval_state; print(reset_eval_state())"
 
-# 2. Chạy toàn bộ unit test offline (248 test)
+# 3. Chạy toàn bộ unit test offline (248 test)
 python -m pytest -q
 
-# 3. Chạy đánh giá RAG (Recall@3 trên golden set 8 câu -> runs/rag_eval.json)
+# 4. Chạy đánh giá RAG (Recall@3 trên golden set 8 câu -> runs/rag_eval.json)
 python -m eval.eval_rag
 
-# 4. Chạy bộ Eval 10 case bằng một lệnh duy nhất (k = 3 -> runs/<tag>_summary.json & traces.jsonl)
+# 5. Chạy bộ Eval 10 case bằng một lệnh duy nhất (k = 3 -> runs/<tag>_summary.json & traces.jsonl)
 python -m eval.run_eval --tag baseline --k 3
 python -m eval.run_eval --tag after --k 3
 
-# 5. So sánh Baseline vs After & kiểm tra regression (-> runs/comparison.md)
+# 6. So sánh Baseline vs After & kiểm tra regression (-> runs/comparison.md)
 python -m eval.compare_runs --change-note "<mô tả 1 yếu tố thay đổi>"
 ```
+
+### Bật MCP Server (#9)
+Windows (cmd):
+```bat
+set GEARS_USE_MCP=1
+python -m src.cli --customer-id KH01
+set GEARS_USE_MCP=
+```
+Linux / macOS:
+```bash
+GEARS_USE_MCP=1 python -m src.cli --customer-id KH01
+```
+Kiểm tra nhanh MCP mà không cần model: `python -m src.tools.mcp_client GS-1001` (kết quả mẫu: [runs/smoke/mcp_demo.txt](runs/smoke/mcp_demo.txt)).
 
 ---
 
@@ -209,3 +237,5 @@ Toàn bộ số liệu dưới đây được chép **chính xác 100%** từ c�
 - **Phụ thuộc LLM API bên ngoài:** Độ trễ và tính ổn định khi chạy hội thoại thật phụ thuộc vào nhà cung cấp API cấu hình trong `.env` (đã có timeout & retry backoff trong `src/llm_client.py`).
 - **Dữ liệu và giao dịch giả lập 100%:** Toàn bộ đơn hàng, tồn kho, phiếu hỗ trợ và hoàn tiền chỉ đọc/ghi trên các tệp JSON nội bộ trong `data/`, không kết nối cổng thanh toán hay hệ thống vận chuyển thật.
 - **Giao diện dòng lệnh (CLI):** Sản phẩm tập trung vào lõi Agentic workflow và đánh giá tất định, chạy qua CLI (`python -m src.cli`) thay vì giao diện web.
+- **Reviewer kiểm bằng luật tất định:** `src/rag/policy_checks.py` so khớp số có đơn vị (ví dụ `85%`, `7 ngày`) và nhóm điều kiện (seal, lý do, khu vực) với đoạn nguồn; số viết bằng chữ ("bảy ngày") hoặc cách diễn đạt khác hẳn tài liệu có thể lọt qua. Kết luận của Reviewer chưa được ghi vào trace JSONL; bằng chứng cho #10 nằm ở `tests/test_reviewer.py` và `tests/test_policy_checks.py`.
+- **Lệnh reset xóa cả bộ nhớ khách:** `reset_eval_state()` chép lại `data/thong_tin_khach.json` từ bản gốc, nên muốn demo "khách quay lại" (#3) phải chạy lại phiên 1 trước phiên 2.
