@@ -32,6 +32,20 @@ def test_out_of_scope_explains_supported_tasks(graph):
     assert result["error_message"] is None and not result["needs_handoff"]
     assert result["ticket_id"] is None
 
+@pytest.mark.parametrize("text", ["Hello", "Xin chào shop", "chào bạn", "Hi!"])
+def test_greeting_gets_friendly_menu(graph, text):
+    result = graph.invoke({"user_text": text, "customer_id": "KH01"}, CONFIG)
+    assert result["fallback_reason"] == "out_of_scope"
+    assert result["answer"].startswith("Chào bạn") and "tra đơn" in result["answer"]
+    assert "ngoài phạm vi" not in result["answer"]
+
+
+def test_thanks_gets_short_reply_and_other_topics_keep_scope_message(graph):
+    thanks = graph.invoke({"user_text": "Cảm ơn shop nhé", "customer_id": "KH01"}, CONFIG)
+    assert thanks["answer"].startswith("Cảm ơn bạn")
+    hint = graph.invoke({"user_text": "Hiện giờ trời mưa không?", "customer_id": "KH01"}, CONFIG)
+    assert "ngoài phạm vi" in hint["answer"]
+
 
 def test_schema_failure_then_blocked_turn_never_echoes_input(graph):
     classify.structured.return_value = '{"intent":"private_detail"}'
