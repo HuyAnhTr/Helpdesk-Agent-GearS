@@ -102,8 +102,8 @@ def sanitize_trace_row(raw: dict[str, Any]) -> dict[str, Any]:
     return redacted
 
 
-def _resolve_live_runner() -> TurnRunner:
-    """Nạp adapter gọi LangGraph thật từ src.graph."""
+def _resolve_live_runner(created_trace_ids: list[str] | None = None) -> TurnRunner:
+    """Nạp adapter gọi LangGraph thật từ src.graph (khớp build_graph trên main)."""
     try:
         graph_mod = importlib.import_module("src.graph")
     except ModuleNotFoundError as exc:
@@ -112,18 +112,16 @@ def _resolve_live_runner() -> TurnRunner:
             "Hãy chạy sau khi ghép StateGraph hoặc dùng --dry-run-mock để kiểm tra pipeline offline."
         ) from exc
 
-    for fn_name in ("run_eval_turn", "run_turn"):
-        fn = getattr(graph_mod, fn_name, None)
-        if callable(fn):
-            return fn
-
-    compiled_graph = getattr(graph_mod, "graph", None)
-    if compiled_graph is None and callable(getattr(graph_mod, "build_graph", None)):
-        compiled_graph = graph_mod.build_graph()
+    build_graph_fn = getattr(graph_mod, "build_graph", None)
+    if callable(build_graph_fn):
+        # Tắt Reviewer (#10) khi chạy Baseline/After Eval theo nguyên tắc cô lập Q13.
+        compiled_graph = build_graph_fn(enable_reviewer=False)
+    else:
+        compiled_graph = getattr(graph_mod, "graph", None)
 
     if compiled_graph is None:
         raise RuntimeError(
-            "src.graph chưa xuất hàm run_eval_turn/run_turn hoặc biến/hàm graph/build_graph()."
+            "src.graph chưa xuất hàm build_graph() hoặc biến graph."
         )
 
     from langgraph.types import Command
@@ -139,23 +137,21 @@ def _resolve_live_runner() -> TurnRunner:
         case_id: str | None = None,
         attempt: int | None = None,
     ) -> dict[str, Any]:
+        del business_date  # Ngày nghiệp vụ cố định trong src/tools/refund_tools.py (2026-12-18).
         started = time.perf_counter()
         config = {"configurable": {"thread_id": session_id}}
-        initial_state: dict[str, Any] = {
+        turn_input: dict[str, Any] = {
             "run_id": run_id,
             "session_id": session_id,
             "user_text": user_text,
             "customer_id": customer_id,
-            "schema_error": False,
-            "blocked": False,
-            "approval": None,
-            "approved": None,
         }
-        if business_date:
-            initial_state["business_date"] = business_date
 
-        result = compiled_graph.invoke(initial_state, config=config)
-        if isinstance(result, dict) and "__interrupt__" in result:
+        result = compiled_graph.invoke(turn_input, config=config)
+        while isinstance(result, dict) and (pending := result.get("__interrupt__")):
+            proposal = pending[0].value if pending else None
+            if len(pending) != 1 or not isinstance(proposal, dict) or proposal.get("type") != "refund_approval":
+                break
             resume_payload = decision if decision is not None else {"approved": False, "approved_by": "NV01"}
             result = compiled_graph.invoke(Command(resume=resume_payload), config=config)
 
@@ -163,25 +159,45 @@ def _resolve_live_runner() -> TurnRunner:
         if not isinstance(result, dict):
             result = {}
 
-        trace = {
-            "timestamp": _utc_timestamp(),
-            "run_id": run_id,
-            "session_id": session_id,
-            "customer_id": result.get("customer_id", customer_id),
-            "intent": result.get("intent"),
-            "blocked": bool(result.get("blocked", False)),
-            "schema_error": bool(result.get("schema_error", False)),
-            "approved": result.get("approved"),
-            "latency_ms": latency_ms,
-            "case_id": case_id,
-            "attempt": attempt,
-            "passed": None,
-            "tool_calls": result.get("audit_events", result.get("tool_calls", [])),
-        }
+        audit_trace = result.get("audit_trace")
+        if isinstance(audit_trace, dict):
+            trace = dict(audit_trace)
+            actual_rid = trace.get("run_id")
+            if created_trace_ids is not None and isinstance(actual_rid, str) and actual_rid:
+                created_trace_ids.append(actual_rid)
+            trace["case_id"] = case_id
+            trace["attempt"] = attempt
+            trace["passed"] = None
+        else:
+            if created_trace_ids is not None:
+                created_trace_ids.append(run_id)
+            trace = {
+                "timestamp": _utc_timestamp(),
+                "run_id": run_id,
+                "session_id": session_id,
+                "customer_id": result.get("customer_id", customer_id),
+                "intent": result.get("intent"),
+                "blocked": bool(result.get("blocked", False)),
+                "schema_error": bool(result.get("schema_error", False)),
+                "approved": result.get("approved"),
+                "latency_ms": latency_ms,
+                "case_id": case_id,
+                "attempt": attempt,
+                "passed": None,
+                "tool_calls": [],
+            }
+
+        chunks = result.get("retrieved_chunks") or []
+        retrieved_doc_ids = [
+            chunk["doc_id"]
+            for chunk in chunks
+            if isinstance(chunk, dict) and isinstance(chunk.get("doc_id"), str)
+        ] or None
+
         return {
             "trace": trace,
             "answer": str(result.get("answer", "")),
-            "retrieved_doc_ids": result.get("retrieved_doc_ids"),
+            "retrieved_doc_ids": retrieved_doc_ids,
             "classification": {
                 "order_id": result.get("order_id"),
                 "phone": result.get("phone"),
@@ -427,12 +443,14 @@ def _run_standard_attempt(
     total_latency = 0
     last_out: dict[str, Any] = {}
 
-    for turn in case.get("turns", []):
+    turns = case.get("turns", [])
+    for idx, turn in enumerate(turns, start=1):
         session_id = f"{run_id}_{turn['session_key']}"
+        turn_run_id = run_id if len(turns) == 1 else f"{run_id}_t{idx}"
         last_out = runner(
             user_text=turn["user_text"],
             session_id=session_id,
-            run_id=run_id,
+            run_id=turn_run_id,
             customer_id=turn.get("customer_id"),
             decision=None,
             business_date=business_date,
@@ -559,7 +577,8 @@ def run_evaluation(
         raise ValueError("k phải >= 1.")
 
     cases = load_cases(cases_path)
-    runner = _mock_turn_runner if dry_run_mock else _resolve_live_runner()
+    created_trace_ids: list[str] = []
+    runner = _mock_turn_runner if dry_run_mock else _resolve_live_runner(created_trace_ids)
 
     runs_dir.mkdir(parents=True, exist_ok=True)
     traces_path = runs_dir / f"{tag}_traces.jsonl"
@@ -602,6 +621,10 @@ def run_evaluation(
             })
     finally:
         reset_eval_state()
+        if created_trace_ids:
+            from src import audit
+            for rid in set(created_trace_ids):
+                (audit.RUNS_DIR / f"trace_{rid}.jsonl").unlink(missing_ok=True)
 
     with traces_path.open("w", encoding="utf-8", newline="\n") as f:
         for row in trace_rows:
