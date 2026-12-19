@@ -122,7 +122,7 @@ check_refund (mức 1) -> refund_prepare -> refund_approval: interrupt() chờ y
 ## 4. Cách cài đặt và chạy
 
 ### Yêu cầu môi trường
-- **Python 3.13** (tạo môi trường ảo `.venv` sạch).
+- **Python 3.11 trở lên** (đã chạy đủ bộ test trên 3.11, 3.13 và 3.14). Trên Windows, gõ `py -0p` để xem máy có những bản Python nào, rồi thay `-3.13` trong các lệnh dưới bằng bản đó (ví dụ `py -3.14`).
 - Một API tương thích OpenAI (nhóm dùng FIT-AI, model `Qwen-27B`). Cấu hình trong `.env` tạo từ `.env.example`; tuyệt đối **không** commit `.env`.
 
 ### Cài đặt trên Windows (cmd)
@@ -164,7 +164,7 @@ python -m src.cli --customer-id KH01 --reviewer
 #    Chạy sau mỗi lần demo hoàn tiền hoặc tạo phiếu để lần chạy sau ra cùng kết quả.
 python -c "from src.tools.storage import reset_eval_state; print(reset_eval_state())"
 
-# 3. Chạy toàn bộ unit test offline (248 test)
+# 3. Chạy toàn bộ unit test offline (253 test)
 python -m pytest -q
 
 # 4. Chạy đánh giá RAG (Recall@3 trên golden set 8 câu -> runs/rag_eval.json)
@@ -220,8 +220,7 @@ Toàn bộ số liệu dưới đây được chép **chính xác 100%** từ c�
 - [runs/after_summary.json](runs/after_summary.json) & [runs/after_traces.jsonl](runs/after_traces.jsonl) (commit `a4c5848`)
 - [runs/comparison.md](runs/comparison.md)
 - [runs/rag_eval.json](runs/rag_eval.json)
-- Unit tests: `248 passed in 9.59s` (và bản lưu [runs/smoke/pytest_main.txt](runs/smoke/pytest_main.txt): `248 passed in 12.06s`)
-
+- Unit tests: `253 passed` (bản lưu lúc quay smoke [runs/smoke/pytest_main.txt](runs/smoke/pytest_main.txt): `248 passed`, trước khi thêm 5 test cho lời chào)
 ### Thí nghiệm 1 thay đổi duy nhất (Q12)
 - **Thay đổi duy nhất:** Bổ sung bước tự kiểm `amount_vnd <= total_vnd` và chống hoàn tiền trùng (`already_refunded`) vào checklist của `skills/doi_tra/SKILL.md` (commit `59c2475`).
 - **Cô lập:** Cả hai đợt `baseline` và `after` đều chạy với `enable_reviewer=False` và tắt `GEARS_USE_MCP`, giữ nguyên bộ 10 case trong `eval/cases.json` và `k = 3`.
