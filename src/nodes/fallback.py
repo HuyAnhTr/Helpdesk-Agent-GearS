@@ -1,5 +1,7 @@
 """Phản hồi khi phải dừng lượt. Chỉ đề nghị mở phiếu, không tự ghi dữ liệu."""
 
+import re
+
 from src.domain.config import SHOP_NAME
 from src.nodes.classify import SCHEMA_ERROR_ANSWER
 from src.state import FallbackReason, HelpdeskState
@@ -33,6 +35,26 @@ _RESPONSES: dict[FallbackReason, str] = {
     ),
     **{code: f"{description} {_OFFER}" for code, description in _TOOL_STOPS.items()},
 }
+# Lời chào và lời cảm ơn được trả lời bằng mẫu cố định, không gọi thêm model.
+_GREETING = re.compile(r"^\W*(xin chào|chào|hello|hi|hey|alo|a lô)\b", re.IGNORECASE)
+_THANKS = re.compile(r"^\W*(cảm ơn|cám ơn|thanks|thank you)\b", re.IGNORECASE)
+GREETING_ANSWER = (
+    f"Chào bạn, mình là trợ lý của {SHOP_NAME}. Mình có thể giúp bạn tra đơn hàng, kiểm tra tồn kho, "
+    "giải đáp chính sách đổi trả, bảo hành, vận chuyển, xử lý hoàn tiền (có nhân viên duyệt) "
+    "hoặc mở phiếu hỗ trợ. Bạn cần hỗ trợ việc gì?"
+)
+THANKS_ANSWER = f"Cảm ơn bạn đã liên hệ {SHOP_NAME}. Bạn cần hỗ trợ thêm việc gì cứ nhắn mình nhé."
+
+
+def _small_talk(text: str) -> str | None:
+    """Trả mẫu cho lời chào hoặc cảm ơn; None nếu không phải."""
+    if _GREETING.match(text):
+        return GREETING_ANSWER
+    if _THANKS.match(text):
+        return THANKS_ANSWER
+    return None
+
+
 BUDGET_EXHAUSTED = _RESPONSES["step_budget"]
 LOOP_DETECTED = _RESPONSES["tool_loop"]
 
@@ -49,6 +71,8 @@ def fallback(state: HelpdeskState) -> HelpdeskState:
 
     message = _RESPONSES[reason]
     answer = message
+    if reason == "out_of_scope":
+        answer = _small_talk(state.get("user_text") or "") or message
     if reason in _TOOL_STOPS and state.get("ticket_id"):
         answer = (
             f"{_TOOL_STOPS[reason]} Phiếu {state['ticket_id']} đã được ghi nhận. "
