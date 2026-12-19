@@ -191,6 +191,9 @@ GEARS_USE_MCP=1 python -m src.cli --customer-id KH01
 ```
 Kiểm tra nhanh MCP mà không cần model: `python -m src.tools.mcp_client GS-1001` (kết quả mẫu: [runs/smoke/mcp_demo.txt](runs/smoke/mcp_demo.txt)).
 
+### Chạy khi chưa có API key
+Mỗi người dùng tự điền key của mình vào `.env`; repo không chứa key thật. Khi chưa có key vẫn chạy được: `python -m pytest -q` (model đã được giả lập), `python -m eval.eval_rag`, `python -m src.tools.mcp_client GS-1001` và `python -m eval.run_eval --tag smoke --k 3 --runs-dir runs/tmp_smoke --dry-run-mock`. Kết quả chạy với model thật được lưu sẵn trong `runs/` (`smoke/`, `baseline_*`, `after_*`).
+
 ---
 
 ## 5. Kết quả Eval & RAG
