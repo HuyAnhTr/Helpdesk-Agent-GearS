@@ -75,9 +75,9 @@ graph TD;
 	tool_agent -.-> save_memory;
 	verify_citations --> save_memory;
 	audit_log --> __end__;
-	classDef default fill:#f2f0ff,line-height:1.2
-	classDef first fill-opacity:0
-	classDef last fill:#bfb6fc
+	classDef default fill:#f2f0ff,stroke:#6b5ce7,color:#1a1a2e,line-height:1.2
+	classDef first fill:#e2e8f0,stroke:#475569,color:#0f172a
+	classDef last fill:#bfb6fc,stroke:#5b46d6,color:#1a1a2e
 ```
 
 ---
